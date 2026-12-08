@@ -1,38 +1,52 @@
-## Handoff Ngày 1 — A→B
+## Handoff Ngày 1 — A→B (Foundation backend)
 **Đã xong:**
-- Khung dự án Go (module github.com/ThanhThien334/MangaHub), ba chương trình api/catalog/tui build được.
-- internal/config: Load() trả (Config, error), 8 trường (HTTPAddr, GRPCAddr, TCPAddr, UDPAddr, DBPath, CatalogDBPath, JWTSecret, LogLevel); UsingDefaultSecret().
-- internal/logging: New(service, level) dùng slog, ghi ra stderr, có service=<tên>.
-- api: GET /api/health, graceful shutdown.
-- catalog: tạm thời chỉ mở listener TCP ở cổng gRPC (chưa phải gRPC thật).
+- Khung dự án Go, module `github.com/ThanhThien334/MangaHub`, ba entry point api/catalog/tui.
+- `internal/config`: `Load() (Config, error)` có đủ 8 biến cấu hình; `UsingDefaultSecret()`.
+- `internal/logging`: logger `slog` theo từng service.
+- API: `GET /api/health`, `gin.New()` + `gin.Recovery()`, graceful shutdown.
+- Catalog: TCP listener tạm thời tại `GRPC_ADDR`, chờ SIGINT/SIGTERM.
 
 **Cách chạy/kiểm tra nhanh:**
-    go build ./...
-    go vet ./...
-    go test ./...
-    go run ./cmd/api          # terminal 1
-    go run ./cmd/catalog      # terminal 2
-    curl.exe -i http://localhost:8080/api/health   # kỳ vọng 200 {"service":"api","status":"ok"}
+```powershell
+go mod tidy
+go test ./...
+go build ./...
+go vet ./...
+```
+Mở các terminal riêng từ thư mục gốc repo:
+```powershell
+go run ./cmd/catalog
+go run ./cmd/api
+$env:API_URL = "http://127.0.0.1:8080"
+go run ./cmd/tui
+```
+Kiểm tra API trực tiếp:
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/api/health
+```
 
 **API/contract đã chốt:**
-- GET /api/health -> 200 {"status":"ok","service":"api"}
-- Cổng mặc định: HTTP 8080, gRPC 9090, TCP 9000, UDP 9001 (đổi bằng biến môi trường, xem .env.example)
-- Định dạng lỗi HTTP thống nhất: {"error":{"code":"...","message":"..."}} (chưa có endpoint lỗi nào)
-- Quy ước log: slog dạng text, mỗi dòng có service=<tên>
+- `GET /api/health` → `200 {"status":"ok","service":"api"}`.
+- Cổng mặc định: HTTP `:8080`, catalog tạm nghe TCP `:9090`, TCP sync `:9000`, UDP `:9001`.
+- TUI nhận URL API từ `API_URL`, mặc định `http://127.0.0.1:8080`.
 
-**Chưa xong / giới hạn đã biết:**
-- catalog chưa phải gRPC thật (giai đoạn 3).
-- Chưa có database, chưa có xác thực (giai đoạn 2).
-- Gin đang ở chế độ debug (log GIN-debug); đặt GIN_MODE=release khi cần.
+**Giới hạn hiện tại:**
+- Catalog mới mở TCP listener, chưa triển khai gRPC.
+- Chưa có database hoặc xác thực.
+- `.env.example` là tài liệu tham khảo; ứng dụng đọc biến môi trường trực tiếp, chưa tự nạp file `.env`.
 
-**Lỗi phát hiện cần B xem:** (chưa có)
+## Handoff Ngày 1 — B→A (Foundation TUI hoàn tất)
+**Đã xong:**
+- Màn hình Home tview hiển thị MangaHub và trạng thái API.
+- `APIClient.Health()` có timeout 5 giây; health polling mỗi 2 giây cập nhật `API: OK/OFFLINE`.
+- Có `Register`/`Navigate` cho cấu trúc nhiều màn hình; `q` thoát ở Home, Ctrl+C giữ hành vi mặc định của tview.
+- Có unit tests cho API client và `/api/health`.
 
-**Việc B cần làm đầu tiên:**
-- Chạy đúng các lệnh ở trên.
-- Làm phần B của 01-foundation.md: TUI cơ bản với tview, helper ui.Do, APIClient.Health().
+**Kết quả kiểm tra:**
+- `go test ./...`, `go build ./...`, `go vet ./...` đều thành công.
+- Đã chạy API và TUI; TUI hiển thị `API: OK`. Khi API dừng, TUI chuyển `API: OFFLINE`.
+- Ctrl+C dừng TUI sạch.
 
-**.env Note**
-- File .env.example chỉ để tham khảo, chương trình ko đọc file .env, nên sửa trong đó ko có tác dụng (bình thường không cần đổi gì vì mọi cấu hình đã có giá trị mặc định)
-- Nếu muốn đổi (ví dụ cổng 8080 bị chiếm), đặt biến trong PowerShell trước khi chạy:
-      $env:HTTP_ADDR=":8081"
-      go run ./cmd/api
+**Lỗi phát hiện cần A xem:** chưa có.
+
+**Việc A cần làm tiếp theo:** bắt đầu Giai đoạn 2 — A2.1 SQLite và migrations, sau đó A2.2 register/login/JWT theo `02-database-auth.md`.
