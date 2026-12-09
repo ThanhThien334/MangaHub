@@ -1,17 +1,45 @@
 package client
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
 type APIClient struct {
 	BaseURL    string
-	Token      string
 	httpClient *http.Client
+	tokenMu    sync.RWMutex
+	token      string
+}
+
+type User struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
+
+type LoginResponse struct {
+	Token string `json:"token"`
+	User  User   `json:"user"`
+}
+
+type APIError struct {
+	Code       string
+	Message    string
+	StatusCode int
+}
+
+func (e *APIError) Error() string {
+	if e.Message != "" {
+		return e.Message
+	}
+	return http.StatusText(e.StatusCode)
 }
 
 func NewAPIClient(baseURL string) *APIClient {
@@ -21,25 +49,122 @@ func NewAPIClient(baseURL string) *APIClient {
 	}
 }
 
-func (c *APIClient) Health(ctx context.Context) error {
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodGet,
-		c.BaseURL+"/api/health",
-		nil,
-	)
-	if err != nil {
-		return err
-	}
+func (c *APIClient) SetToken(token string) {
+	c.tokenMu.Lock()
+	c.token = token
+	c.tokenMu.Unlock()
+}
 
-	resp, err := c.httpClient.Do(req)
+func (c *APIClient) Health(ctx context.Context) error {
+	resp, err := c.request(ctx, http.MethodGet, "/api/health", nil)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("health endpoint returned %s", resp.Status)
+		return decodeAPIError(resp)
 	}
 	return nil
+}
+
+func (c *APIClient) Register(ctx context.Context, username, email, password string) (User, error) {
+	var result struct {
+		User User `json:"user"`
+	}
+	resp, err := c.request(ctx, http.MethodPost, "/api/auth/register", map[string]string{
+		"username": username,
+		"email":    email,
+		"password": password,
+	})
+	if err != nil {
+		return User{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		return User{}, decodeAPIError(resp)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&result); err != nil {
+		return User{}, fmt.Errorf("decode register response: %w", err)
+	}
+	return result.User, nil
+}
+
+func (c *APIClient) Login(ctx context.Context, username, password string) (LoginResponse, error) {
+	var result LoginResponse
+	resp, err := c.request(ctx, http.MethodPost, "/api/auth/login", map[string]string{
+		"username": username,
+		"password": password,
+	})
+	if err != nil {
+		return LoginResponse{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return LoginResponse{}, decodeAPIError(resp)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&result); err != nil {
+		return LoginResponse{}, fmt.Errorf("decode login response: %w", err)
+	}
+	if result.Token == "" {
+		return LoginResponse{}, fmt.Errorf("login response did not include a token")
+	}
+	c.SetToken(result.Token)
+	return result, nil
+}
+
+func (c *APIClient) Me(ctx context.Context) (User, error) {
+	var result User
+	resp, err := c.request(ctx, http.MethodGet, "/api/me", nil)
+	if err != nil {
+		return User{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return User{}, decodeAPIError(resp)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&result); err != nil {
+		return User{}, fmt.Errorf("decode account response: %w", err)
+	}
+	return result, nil
+}
+
+func (c *APIClient) request(ctx context.Context, method, path string, payload any) (*http.Response, error) {
+	var body io.Reader
+	if payload != nil {
+		data, err := json.Marshal(payload)
+		if err != nil {
+			return nil, fmt.Errorf("encode request: %w", err)
+		}
+		body = bytes.NewReader(data)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.BaseURL+path, body)
+	if err != nil {
+		return nil, err
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	c.tokenMu.RLock()
+	token := c.token
+	c.tokenMu.RUnlock()
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	return c.httpClient.Do(req)
+}
+
+func decodeAPIError(resp *http.Response) error {
+	defer resp.Body.Close()
+	var envelope struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&envelope)
+	return &APIError{
+		Code:       envelope.Error.Code,
+		Message:    envelope.Error.Message,
+		StatusCode: resp.StatusCode,
+	}
 }

@@ -88,3 +88,27 @@ Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8080/api/me -Headers @{ Auth
 
 **Việc B cần làm đầu tiên:**
 - Gọi register/login/me từ client, ghi lại lỗi API nếu có và tiếp tục màn hình Login/Register theo plan.
+
+## Handoff Ngày 2 — B→A (API client và TUI xác thực)
+**Đã xong:**
+- `internal/client.APIClient` có `Register`, `Login`, `Me`; lỗi API có `Code`, `Message`, `StatusCode`.
+- Client tự gửi Bearer token khi đã đăng nhập; token được bảo vệ khi health polling và request chạy đồng thời.
+- TUI có luồng Login ⇄ Register → Main; mật khẩu được che, xác nhận mật khẩu, tối thiểu 8 ký tự và giới hạn 72 byte được kiểm tra trước khi gọi API.
+- Request chạy trong goroutine; kết quả cập nhật UI qua `QueueUpdateDraw`, nút bị khóa trong lúc chờ.
+- Token chỉ lưu trong bộ nhớ; Logout xóa token. Main có nút kiểm tra session và đưa về Login khi API trả 401.
+- Client có unit test dùng `httptest.Server` cho Register/Login/Me, Bearer header và lỗi API.
+
+**Kiểm tra API thủ công:**
+- `GET /api/health` → 200.
+- Register → 201; đăng ký trùng → 409.
+- Login đúng → 200; sai mật khẩu và username không tồn tại đều → 401 cùng code/message.
+- `/api/me` thiếu token → 401; token hợp lệ → 200; token bị sửa → 401.
+
+**Luồng TUI:**
+```text
+Login ⇄ Register → Login → Main → Logout → Login
+```
+
+**Giới hạn hiện tại:**
+- Token không được lưu ra đĩa; đóng ứng dụng cần đăng nhập lại.
+- Chức năng Main hiện chỉ có kiểm tra session và Logout, chưa có các nghiệp vụ catalog/library/chat.
