@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ThanhThien334/MangaHub/internal/config"
+	"github.com/ThanhThien334/MangaHub/internal/db"
 	"github.com/ThanhThien334/MangaHub/internal/httpapi"
 	"github.com/ThanhThien334/MangaHub/internal/logging"
 )
@@ -29,10 +30,16 @@ func run() error {
 	if cfg.UsingDefaultSecret() {
 		logger.Warn("using default JWT secret")
 	}
+	store, err := db.Open(cfg.DBPath)
+	if err != nil {
+		logger.Error("database open failed", "error", err)
+		return err
+	}
+	defer store.Close()
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouter(),
+		Handler:           httpapi.NewRouter(store, cfg.JWTSecret),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -52,7 +59,6 @@ func run() error {
 		}
 		return nil
 	case <-ctx.Done():
-		// Let in-flight requests finish before stopping the server.
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdownCtx); err != nil {

@@ -50,3 +50,41 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 **Lỗi phát hiện cần A xem:** chưa có.
 
 **Việc A cần làm tiếp theo:** bắt đầu Giai đoạn 2 — A2.1 SQLite và migrations, sau đó A2.2 register/login/JWT theo `02-database-auth.md`.
+
+## Handoff Ngày 2 — A→B (Database & Authentication)
+**Đã xong:**
+- SQLite mở qua `internal/db.Open`; migrations được nhúng, có `schema_migrations` và chạy theo thứ tự trong transaction.
+- Bảng `users` có username không phân biệt hoa thường, email tùy chọn, bcrypt hash và thời điểm tạo.
+- Register, login, JWT HS256 24 giờ và `GET /api/me` Bearer authentication.
+- Lỗi API dùng cấu trúc `{"error":{"code":"...","message":"..."}}`; login sai username và sai password trả cùng lỗi.
+
+**Cách chạy/kiểm tra nhanh:**
+```powershell
+go mod tidy
+go test ./...
+go build ./...
+go vet ./...
+$env:JWT_SECRET = "local-dev-secret-change-this"
+go run ./cmd/api
+```
+
+**Endpoints:**
+- `POST /api/auth/register` nhận `{"username":"alice","email":"","password":"correct-horse-9"}`; thành công trả 201 với `user.id` và `user.username`.
+- `POST /api/auth/login` nhận `{"username":"alice","password":"correct-horse-9"}`; thành công trả token và user.
+- `GET /api/me` cần header `Authorization: Bearer <token>`; thiếu/sai/hết hạn token trả 401.
+
+Ví dụ PowerShell:
+```powershell
+$registerBody = @{ username = "alice"; email = ""; password = "correct-horse-9" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/auth/register -ContentType "application/json" -Body $registerBody
+$loginBody = @{ username = "alice"; password = "correct-horse-9" } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/auth/login -ContentType "application/json" -Body $loginBody
+Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8080/api/me -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+**Chưa xong / giới hạn đã biết:**
+- Tài khoản lưu trong DB `DB_PATH`; catalog chưa dùng database.
+- `JWT_SECRET` phải được đặt qua biến môi trường; `.env.example` không tự được nạp.
+
+**Việc B cần làm đầu tiên:**
+- Gọi register/login/me từ client, ghi lại lỗi API nếu có và tiếp tục màn hình Login/Register theo plan.
