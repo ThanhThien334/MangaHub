@@ -1,4 +1,4 @@
-.PHONY: build run-api run-catalog run-tui test fmt vet
+.PHONY: build run-api run-catalog run-tui test fmt vet proto
 
 build:
 	go build -o bin/ ./cmd/...
@@ -20,3 +20,6 @@ fmt:
 
 vet:
 	go vet ./...
+
+proto:
+	protoc --go_out=. --go_opt=module=github.com/ThanhThien334/MangaHub --go-grpc_out=. --go-grpc_opt=module=github.com/ThanhThien334/MangaHub proto/catalog.proto

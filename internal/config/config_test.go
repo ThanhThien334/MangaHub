@@ -16,7 +16,7 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	defaults := map[string][2]string{
 		"HTTPAddr":      {cfg.HTTPAddr, ":8080"},
-		"GRPCAddr":      {cfg.GRPCAddr, ":9090"},
+		"GRPCAddr":      {cfg.GRPCAddr, ":9092"},
 		"TCPAddr":       {cfg.TCPAddr, ":9000"},
 		"UDPAddr":       {cfg.UDPAddr, ":9001"},
 		"DBPath":        {cfg.DBPath, "mangahub.db"},

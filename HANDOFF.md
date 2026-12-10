@@ -27,7 +27,7 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 
 **API/contract đã chốt:**
 - `GET /api/health` → `200 {"status":"ok","service":"api"}`.
-- Cổng mặc định: HTTP `:8080`, catalog tạm nghe TCP `:9090`, TCP sync `:9000`, UDP `:9001`.
+- Cổng giai đoạn Foundation: HTTP `:8080`, catalog listener tạm `:9090`, TCP sync `:9000`, UDP `:9001`.
 - TUI nhận URL API từ `API_URL`, mặc định `http://127.0.0.1:8080`.
 
 **Giới hạn hiện tại:**
@@ -112,3 +112,53 @@ Login ⇄ Register → Login → Main → Logout → Login
 **Giới hạn hiện tại:**
 - Token không được lưu ra đĩa; đóng ứng dụng cần đăng nhập lại.
 - Chức năng Main hiện chỉ có kiểm tra session và Logout, chưa có các nghiệp vụ catalog/library/chat.
+
+## Handoff Ngày 4–5 — A→B (Catalog gRPC và REST)
+**Đã xong:**
+- Catalog dùng SQLite riêng theo `CATALOG_DB_PATH`, mặc định `catalog.db`; migration được ghi trong `schema_migrations` và chỉ áp dụng một lần.
+- `seed/manga.json` có 30 manga tự viết, thuộc bốn thể loại: Action, Fantasy, Romance, Slice of Life. Seed dùng `INSERT OR IGNORE` và an toàn khi chạy lại.
+- gRPC service `catalog.v1.Catalog` có đúng ba RPC theo đề Version 3.0: `SearchManga`, `GetManga`, `UpdateChapters`; reflection được bật ở `cmd/catalog`.
+- Gin giữ gRPC client lazy tới `GRPC_ADDR`; API vẫn khởi động và health vẫn trả 200 khi Catalog chưa chạy.
+- REST có JWT bảo vệ: `GET /api/manga`, `GET /api/manga/:id`, `POST /api/admin/manga/:id/release`; `GET /api/genres` trả bốn thể loại seed cố định. Lời gọi gRPC có timeout 3 giây.
+- Lỗi gRPC được ánh xạ: NotFound → 404 `not_found`; InvalidArgument → 400 `invalid_request`; Unavailable/DeadlineExceeded → 503 `service_unavailable`.
+- `UpdateChapters` chỉ nhận số chương dương lớn hơn số hiện tại; route release cần JWT. Phần phát thông báo UDP sau release thuộc giai đoạn UDP.
+- Test dùng `bufconn` và `httptest`, gồm seed/migration, ba RPC, auth REST, phân trang/filter, release, Catalog dừng và health vẫn hoạt động.
+
+**Chạy dịch vụ:**
+Mở hai terminal tại thư mục gốc repo:
+```powershell
+$env:CATALOG_DB_PATH = "catalog.db"
+go run ./cmd/catalog
+```
+```powershell
+go run ./cmd/api
+```
+
+**Kiểm tra gRPC bằng grpcurl:**
+```powershell
+grpcurl -plaintext localhost:9092 list
+grpcurl -plaintext -d '{"query":"Lanterns","genre":"Fantasy","limit":10,"offset":0}' localhost:9092 catalog.v1.Catalog/SearchManga
+grpcurl -plaintext -d '{"id":"manga-001"}' localhost:9092 catalog.v1.Catalog/GetManga
+grpcurl -plaintext -d '{"manga_id":"manga-001","total_chapters":43}' localhost:9092 catalog.v1.Catalog/UpdateChapters
+```
+
+**REST contract:**
+- `GET /api/manga?q=Lanterns&genre=Fantasy&limit=10&offset=0` trả `{ "items": [...], "total": 1, "limit": 10, "offset": 0 }`.
+- `GET /api/manga/manga-001` trả đối tượng manga gồm `id`, `title`, `author`, `description`, `status`, `total_chapters`, `cover_url`, `genres`.
+- `GET /api/genres` trả `{ "genres": ["Action", "Fantasy", "Romance", "Slice of Life"] }`.
+- `POST /api/admin/manga/manga-001/release` nhận `{ "total_chapters": 43 }` và trả manga ID cùng số chương mới.
+- `q` bắt buộc; `limit` mặc định 20 và nhận 1–50; `offset` mặc định 0 và không âm. Các endpoint cần `Authorization: Bearer <token>`.
+
+Ví dụ PowerShell sau khi đăng nhập:
+```powershell
+$loginBody = @{ username = "alice"; password = "correct-horse-9" } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/auth/login -ContentType "application/json" -Body $loginBody
+$headers = @{ Authorization = "Bearer $($login.token)" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/manga?q=Lanterns&genre=Fantasy&limit=10&offset=0" -Headers $headers
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/manga/manga-001" -Headers $headers
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/genres" -Headers $headers
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/api/admin/manga/manga-001/release" -Headers $headers -ContentType "application/json" -Body '{"total_chapters":43}'
+```
+
+**Proto contract:**
+- Tên RPC xác nhận theo mục F06 của đề Version 3.0. Request/response fields cụ thể được chốt trong `proto/catalog.proto`; stubs đã được sinh và commit vào repo để B không cần cài protoc.

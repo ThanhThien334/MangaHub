@@ -5,10 +5,15 @@ import (
 
 	"github.com/ThanhThien334/MangaHub/internal/auth"
 	"github.com/ThanhThien334/MangaHub/internal/db"
+	"github.com/ThanhThien334/MangaHub/proto/catalogpb"
 	"github.com/gin-gonic/gin"
 )
 
 func NewRouter(store *db.Store, jwtSecret string) *gin.Engine {
+	return NewRouterWithCatalog(store, jwtSecret, nil)
+}
+
+func NewRouterWithCatalog(store *db.Store, jwtSecret string, catalogClient catalogpb.CatalogClient) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.GET("/api/health", func(c *gin.Context) {
@@ -19,5 +24,10 @@ func NewRouter(store *db.Store, jwtSecret string) *gin.Engine {
 	router.POST("/api/auth/register", handler.register)
 	router.POST("/api/auth/login", handler.login)
 	router.GET("/api/me", auth.RequireAuth(jwtSecret), handler.me)
+	manga := &mangaHandler{catalog: catalogClient}
+	router.GET("/api/manga", auth.RequireAuth(jwtSecret), manga.search)
+	router.GET("/api/manga/:id", auth.RequireAuth(jwtSecret), manga.get)
+	router.GET("/api/genres", auth.RequireAuth(jwtSecret), manga.genres)
+	router.POST("/api/admin/manga/:id/release", auth.RequireAuth(jwtSecret), manga.release)
 	return router
 }

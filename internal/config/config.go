@@ -20,7 +20,7 @@ func Load() (Config, error) {
 	secret := envOrDefault("JWT_SECRET", defaultJWTSecret)
 	return Config{
 		HTTPAddr:           envOrDefault("HTTP_ADDR", ":8080"),
-		GRPCAddr:           envOrDefault("GRPC_ADDR", ":9090"),
+		GRPCAddr:           envOrDefault("GRPC_ADDR", ":9092"),
 		TCPAddr:            envOrDefault("TCP_ADDR", ":9000"),
 		UDPAddr:            envOrDefault("UDP_ADDR", ":9001"),
 		DBPath:             envOrDefault("DB_PATH", "mangahub.db"),
