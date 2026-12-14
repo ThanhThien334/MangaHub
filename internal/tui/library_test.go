@@ -230,7 +230,7 @@ func TestLibraryTUILogoutCyclesCancelSession(t *testing.T) {
 		var previous context.Context
 		runOnMangaUI(t, app, func() bool {
 			previous = app.personal.ctx
-			app.ui.SetFocus(app.main.Form.GetButton(3))
+			app.ui.SetFocus(app.main.Form.GetButton(4))
 			return true
 		})
 		postMangaKey(t, screen, tcell.KeyEnter, 0)

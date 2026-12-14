@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ThanhThien334/MangaHub/internal/chat"
 	"github.com/ThanhThien334/MangaHub/internal/config"
 	"github.com/ThanhThien334/MangaHub/internal/db"
 	"github.com/ThanhThien334/MangaHub/internal/httpapi"
@@ -58,6 +59,8 @@ func run() error {
 		return err
 	}
 	hub := tcpsync.NewHub(cfg.JWTSecret)
+	chatHub := chat.NewHub()
+	defer chatHub.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var publish func(udpnotify.Alert)
@@ -80,7 +83,7 @@ func run() error {
 	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouterWithRelease(store, cfg.JWTSecret, catalogClient, hub, os.Getenv("ADMIN_RELEASE_KEY"), publish),
+		Handler:           httpapi.NewRouterWithChat(store, cfg.JWTSecret, catalogClient, hub, os.Getenv("ADMIN_RELEASE_KEY"), publish, chatHub),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -118,6 +121,7 @@ func run() error {
 		return nil
 	case <-ctx.Done():
 	}
+	chatHub.Close()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {

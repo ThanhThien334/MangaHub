@@ -145,6 +145,9 @@ func (a *App) openDetails(id string) {
 		cancelRequest(&a.browser.genresCancel)
 	}
 	d.Add.SetSelectedFunc(a.addFromDetails)
+	d.Discuss.SetSelectedFunc(func() {
+		a.openDiscussion(d.id)
+	})
 	a.pages.AddPage("details", d, true, false)
 	a.Navigate("details")
 	a.ui.SetFocus(d.Body)
@@ -156,6 +159,7 @@ func (a *App) loadDetails() {
 	d.failed = false
 	d.loaded = false
 	d.Add.SetDisabled(true)
+	d.Discuss.SetDisabled(true)
 	d.Body.SetText("Loading manga details...").ScrollToBeginning()
 	runCatalog(a, &d.cancel, func(ctx context.Context) (client.Manga, error) {
 		return a.api.GetManga(ctx, d.id)
@@ -168,6 +172,7 @@ func (a *App) loadDetails() {
 		d.SetManga(manga)
 		d.loaded = true
 		d.Add.SetDisabled(false)
+		d.Discuss.SetDisabled(false)
 	})
 }
 
@@ -251,6 +256,8 @@ func (a *App) catalogKey(event *tcell.EventKey) *tcell.EventKey {
 			return nil
 		case event.Key() == tcell.KeyTab || event.Key() == tcell.KeyBacktab:
 			if a.details.Add.HasFocus() {
+				a.ui.SetFocus(a.details.Discuss)
+			} else if a.details.Discuss.HasFocus() {
 				a.ui.SetFocus(a.details.Body)
 			} else if a.details.loaded {
 				a.ui.SetFocus(a.details.Add)

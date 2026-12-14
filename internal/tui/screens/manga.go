@@ -53,6 +53,7 @@ type MangaDetails struct {
 	*tview.Flex
 	Body    *tview.TextView
 	Add     *tview.Button
+	Discuss *tview.Button
 	Message *tview.TextView
 }
 
@@ -61,19 +62,20 @@ func NewMangaDetails(status *tview.TextView) *MangaDetails {
 		Flex:    tview.NewFlex().SetDirection(tview.FlexRow),
 		Body:    tview.NewTextView().SetScrollable(true).SetWordWrap(true),
 		Add:     tview.NewButton("Add to Library").SetDisabled(true),
+		Discuss: tview.NewButton("Discussion").SetDisabled(true),
 		Message: tview.NewTextView(),
 	}
 	d.SetBorder(true).SetTitle(" Manga Details ")
 	d.AddItem(d.Body, 0, 1, true).
-		AddItem(d.Add, 1, 0, false).
+		AddItem(tview.NewFlex().AddItem(d.Add, 0, 1, false).AddItem(d.Discuss, 0, 1, false), 1, 0, false).
 		AddItem(d.Message, 2, 0, false).
-		AddItem(tview.NewTextView().SetText("Up/Down: scroll  Tab: Add button  a: add  f: follow title  r: retry  Esc: back"), 2, 0, false).
+		AddItem(tview.NewTextView().SetText("Up/Down: scroll  Tab: Add/Discussion  Enter: open  a: add  f: follow  r: retry  Esc: back"), 2, 0, false).
 		AddItem(status, 1, 0, false)
 	return d
 }
 
 func (d *MangaDetails) SetManga(manga client.Manga) {
 	d.Body.SetText(fmt.Sprintf("Title: %s\nAuthor: %s\nGenres: %s\nStatus: %s\nTotal chapters: %d\n\nDescription:\n%s",
-		manga.Title, manga.Author, strings.Join(manga.Genres, ", "), manga.Status, manga.TotalChapters, manga.Description)).
+		tview.Escape(manga.Title), tview.Escape(manga.Author), tview.Escape(strings.Join(manga.Genres, ", ")), tview.Escape(manga.Status), manga.TotalChapters, tview.Escape(manga.Description))).
 		ScrollToBeginning()
 }

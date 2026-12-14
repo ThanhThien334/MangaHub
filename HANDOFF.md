@@ -178,3 +178,7 @@ See the [MH-004B handoff](handoffs/MH-004B-handoff.md) for the entry identity an
 ## MH-005 — UDP Chapter Notifications
 
 Use the [MH-005 handoff](handoffs/MH-005-handoff.md) for the current release authorization, UDP protocol, and CP5 evidence. The MH-003A release example above predates the required admin key. Use the current [release demo](README.md#chapter-notifications-and-protected-release).
+
+## MH-006 — WebSocket Discussion
+
+The implementation branch adds authenticated room-based discussion at `GET /ws?room=<roomID>` and a Discussion view in the TUI. Review implementation details and observed verification in the [MH-006 handoff](handoffs/MH-006-handoff.md). Native CP6 demo and PM acceptance remain pending until recorded there.

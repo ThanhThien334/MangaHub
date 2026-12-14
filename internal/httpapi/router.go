@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/ThanhThien334/MangaHub/internal/auth"
+	"github.com/ThanhThien334/MangaHub/internal/chat"
 	"github.com/ThanhThien334/MangaHub/internal/db"
 	"github.com/ThanhThien334/MangaHub/internal/library"
 	"github.com/ThanhThien334/MangaHub/internal/udpnotify"
@@ -24,6 +25,10 @@ func NewRouterWithNotifier(store *db.Store, jwtSecret string, catalogClient cata
 }
 
 func NewRouterWithRelease(store *db.Store, jwtSecret string, catalogClient catalogpb.CatalogClient, notifier library.Notifier, adminKey string, publish func(udpnotify.Alert)) *gin.Engine {
+	return NewRouterWithChat(store, jwtSecret, catalogClient, notifier, adminKey, publish, nil)
+}
+
+func NewRouterWithChat(store *db.Store, jwtSecret string, catalogClient catalogpb.CatalogClient, notifier library.Notifier, adminKey string, publish func(udpnotify.Alert), chatHub *chat.Hub) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.GET("/api/health", func(c *gin.Context) {
@@ -40,5 +45,6 @@ func NewRouterWithRelease(store *db.Store, jwtSecret string, catalogClient catal
 	router.GET("/api/genres", auth.RequireAuth(jwtSecret), manga.genres)
 	router.POST("/api/admin/manga/:id/release", auth.RequireAuth(jwtSecret), manga.release)
 	registerLibraryRoutes(router, jwtSecret, library.NewService(store, catalogClient, notifier))
+	registerChatRoutes(router, jwtSecret, chatHub)
 	return router
 }
