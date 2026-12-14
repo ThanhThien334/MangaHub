@@ -22,6 +22,8 @@ import (
 	"github.com/rivo/tview"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const syncTestSecret = "local-library-sync-test"
@@ -42,9 +44,15 @@ func TestLibraryEventVersionAndLifetime(t *testing.T) {
 	}
 }
 
-type syncCatalog struct{ catalogpb.CatalogClient }
+type syncCatalog struct {
+	catalogpb.CatalogClient
+	unavailable *atomic.Bool
+}
 
-func (syncCatalog) GetManga(_ context.Context, request *catalogpb.GetMangaRequest, _ ...grpc.CallOption) (*catalogpb.Manga, error) {
+func (c syncCatalog) GetManga(_ context.Context, request *catalogpb.GetMangaRequest, _ ...grpc.CallOption) (*catalogpb.Manga, error) {
+	if c.unavailable != nil && c.unavailable.Load() {
+		return nil, status.Error(codes.Unavailable, "catalog temporarily unavailable")
+	}
 	return &catalogpb.Manga{Id: request.Id, Title: "Lanterns Beyond the Vale", TotalChapters: 42}, nil
 }
 
@@ -220,6 +228,37 @@ func TestLibraryReconnectBuffersProgressDuringSnapshot(t *testing.T) {
 	expectLibrary(t, app, 7, 3, "reading")
 }
 
+func TestLibraryReconnectRetriesWhenCatalogRecovers(t *testing.T) {
+	notifier := &syncTestNotifier{}
+	address, stop := startSyncTestHub(t, notifier, "127.0.0.1:0")
+	var unavailable atomic.Bool
+	server := httptest.NewServer(newSyncTestRouterWithCatalog(t, notifier, syncCatalog{unavailable: &unavailable}))
+	t.Cleanup(server.Close)
+	api := syncTestAPI(t, server.URL, "alice")
+	item, err := api.AddToLibrary(context.Background(), "manga-001", "reading")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, _ := loginSyncTestTUI(t, server.URL, address, "alice")
+	expectLibrary(t, app, 0, 1, "reading")
+	stop()
+	assertUIEventually(t, app, func() bool { return app.personal.status == tcpsync.Reconnecting })
+	if _, err := api.UpdateProgress(context.Background(), item.ReadingProgress, 7); err != nil {
+		t.Fatal(err)
+	}
+	unavailable.Store(true)
+	startSyncTestHub(t, notifier, address)
+	assertUIEventually(t, app, func() bool {
+		s := app.personal
+		return s.status == tcpsync.Connected && s.snapshotRetry != nil && s.items[0].Version == 1
+	})
+	unavailable.Store(false)
+	expectLibrary(t, app, 7, 2, "reading")
+	assertUIEventually(t, app, func() bool {
+		return app.personal.snapshotRetry == nil && app.personal.snapshotError == ""
+	})
+}
+
 func TestLibraryTUILogoutCyclesCancelSession(t *testing.T) {
 	notifier := &syncTestNotifier{}
 	address, _ := startSyncTestHub(t, notifier, "127.0.0.1:0")
@@ -273,6 +312,11 @@ func startSyncTestHub(t *testing.T, notifier *syncTestNotifier, address string) 
 
 func newSyncTestRouter(t *testing.T, notifier *syncTestNotifier) http.Handler {
 	t.Helper()
+	return newSyncTestRouterWithCatalog(t, notifier, syncCatalog{})
+}
+
+func newSyncTestRouterWithCatalog(t *testing.T, notifier *syncTestNotifier, catalog syncCatalog) http.Handler {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	store, err := db.Open(filepath.Join(t.TempDir(), "sync.db"))
 	if err != nil {
@@ -289,7 +333,7 @@ func newSyncTestRouter(t *testing.T, notifier *syncTestNotifier) http.Handler {
 			t.Fatal(err)
 		}
 	}
-	return httpapi.NewRouterWithNotifier(store, syncTestSecret, syncCatalog{}, notifier)
+	return httpapi.NewRouterWithNotifier(store, syncTestSecret, catalog, notifier)
 }
 
 func syncTestAPI(t *testing.T, url, user string) *client.APIClient {

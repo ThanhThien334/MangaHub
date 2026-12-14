@@ -39,6 +39,8 @@ func (a *App) openDiscussion(room string) {
 		a.sendDiscussion(session, text)
 	})
 	a.discussion = session
+	a.wsStatus = "CONNECTING"
+	a.renderConnectionStatus()
 	a.discussionView = view
 	a.pages.AddPage("discussion", view, true, false)
 	a.Navigate("discussion")
@@ -54,6 +56,8 @@ func (a *App) closeDiscussion(returnTo bool) {
 		return
 	}
 	a.discussion = nil
+	a.wsStatus = ""
+	a.renderConnectionStatus()
 	a.discussionView = nil
 	if session != nil {
 		session.cancel()
@@ -117,6 +121,8 @@ func (a *App) runDiscussion(session *discussionSession, view *screens.Discussion
 		a.Do(func() {
 			if a.discussion == session {
 				view.SetStatus("connected")
+				a.wsStatus = "CONNECTED"
+				a.renderConnectionStatus()
 				view.SetMessage("", false)
 			}
 		})
@@ -198,6 +204,8 @@ func (a *App) setDiscussionStatus(session *discussionSession, view *screens.Disc
 	a.Do(func() {
 		if a.discussion == session {
 			view.SetStatus(status)
+			a.wsStatus = strings.ToUpper(status)
+			a.renderConnectionStatus()
 		}
 	})
 }
