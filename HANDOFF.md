@@ -181,4 +181,8 @@ Use the [MH-005 handoff](handoffs/MH-005-handoff.md) for the current release aut
 
 ## MH-006 — WebSocket Discussion
 
-The implementation branch adds authenticated room-based discussion at `GET /ws?room=<roomID>` and a Discussion view in the TUI. Review implementation details and observed verification in the [MH-006 handoff](handoffs/MH-006-handoff.md). Native CP6 demo and PM acceptance remain pending until recorded there.
+PR #1 merged authenticated room discussion and the Discussion TUI into the canonical repository. The [MH-006 handoff](handoffs/MH-006-handoff.md) records the implementation and its original checks. Subsequent Windows checks reported by the Owner include a successful full race run, Bob's departure reaching Alice, and chat messages sending after API restart.
+
+## MH-007 — Stabilization, Verification & Release
+
+See the [MH-007 handoff](handoffs/MH-007-handoff.md) for automatic library recovery, native demo steps, and CP7/CP8 evidence still required.

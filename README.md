@@ -1,6 +1,6 @@
 # MangaHub
 
-MangaHub runs as three Go programs on Windows. API serves HTTP, TCP progress synchronization, and UDP chapter notifications. It stores users and libraries in SQLite. Catalog serves gRPC and seeds a separate SQLite database. The terminal UI (TUI) supports manga browsing, a synchronized personal library, and chapter alerts.
+MangaHub runs as three Go programs on Windows. API serves HTTP, TCP progress synchronization, UDP chapter notifications, and WebSocket discussion. It stores users and libraries in SQLite. Catalog serves gRPC and seeds a separate SQLite database. The terminal UI (TUI) supports manga browsing, a synchronized personal library, chapter alerts, and discussion rooms.
 
 ## Install on Windows
 
@@ -27,7 +27,7 @@ go env
 ## Clone and verify
 
 ```powershell
-git -c core.autocrlf=false clone https://github.com/char704/MangaHub.git
+git -c core.autocrlf=false clone https://github.com/ThanhThien334/MangaHub.git
 Set-Location MangaHub
 git config --local core.autocrlf false
 go mod download

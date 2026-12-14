@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/ThanhThien334/MangaHub/internal/client"
 	"github.com/ThanhThien334/MangaHub/internal/tcpsync"
@@ -19,6 +20,8 @@ type librarySession struct {
 	items         []client.LibraryItem
 	loaded        bool
 	snapshot      context.CancelFunc
+	snapshotRetry context.CancelFunc
+	snapshotDelay time.Duration
 	buffer        []tcpsync.Message
 	refreshAgain  bool
 	snapshotError string
@@ -64,6 +67,7 @@ func (a *App) acceptSyncUpdate(s *librarySession, update tcpsync.ClientUpdate) {
 		a.api.SetSyncSession(s.token, update.SessionID)
 		if update.Status == tcpsync.Connected {
 			cancelRequest(&s.snapshot)
+			s.snapshotDelay = 0
 			a.refreshLibrary(s)
 		}
 		a.renderLibrary()
@@ -77,7 +81,7 @@ func (a *App) acceptSyncUpdate(s *librarySession, update tcpsync.ClientUpdate) {
 		}
 		return
 	}
-	if !applyLibraryEvent(s.items, update.Message) {
+	if !applyLibraryEvent(s.items, update.Message) && s.snapshotRetry == nil {
 		a.refreshLibrary(s)
 	}
 	a.renderLibrary()
@@ -87,19 +91,29 @@ func (a *App) refreshLibrary(s *librarySession) {
 	if s.snapshot != nil {
 		return
 	}
+	cancelRequest(&s.snapshotRetry)
 	ctx, cancel := context.WithCancel(s.ctx)
 	s.snapshot = cancel
 	s.snapshotError = ""
+	clear(s.buffer)
 	s.buffer = s.buffer[:0]
 	s.refreshAgain = false
 	a.renderLibrary()
 	runLibrary(a, s, ctx, a.api.ListLibrary, func(items []client.LibraryItem, err error) {
 		cancelRequest(&s.snapshot)
 		if err != nil {
+			clear(s.buffer)
+			s.buffer = s.buffer[:0]
 			s.snapshotError = err.Error() + " Press r to refresh."
+			var apiErr *client.APIError
+			if !errors.As(err, &apiErr) || apiErr.StatusCode >= http.StatusInternalServerError {
+				s.snapshotError = err.Error() + " Retrying automatically."
+				a.retryLibrarySnapshot(s)
+			}
 			a.renderLibrary()
 			return
 		}
+		s.snapshotDelay = 0
 		for _, event := range s.buffer {
 			if !applyLibraryEvent(items, event) {
 				s.refreshAgain = true
@@ -115,8 +129,30 @@ func (a *App) refreshLibrary(s *librarySession) {
 		}
 		s.items = items
 		s.loaded = true
+		clear(s.buffer)
 		s.buffer = s.buffer[:0]
 		a.renderLibrary()
+	})
+}
+
+func (a *App) retryLibrarySnapshot(s *librarySession) {
+	s.snapshotDelay = min(max(500*time.Millisecond, 2*s.snapshotDelay), 8*time.Second)
+	delay := s.snapshotDelay
+	ctx, cancel := context.WithCancel(s.ctx)
+	s.snapshotRetry = cancel
+	a.libraryWorkers.Go(func() {
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			a.Do(func() {
+				if a.personal == s && ctx.Err() == nil {
+					a.refreshLibrary(s)
+				}
+			})
+		}
 	})
 }
 
