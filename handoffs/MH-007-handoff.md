@@ -16,7 +16,7 @@ Windows workspace verification passed for `go build -buildvcs=false ./...`, `go 
 
 The shared footer shows HTTP API health, TCP synchronization, UDP subscription and WebSocket status. Help is available from Main, with F1, or with ? outside text inputs. Esc restores focus after Help and closes registration or Library dialogs. Ctrl+L signs out and Ctrl+Q quits. The existing live WebSocket TUI regression now verifies that Help preserves a draft and restores input focus before sending. The health worker is joined during application shutdown.
 
-The updated full test suite passed with go test -buildvcs=false -count=1 -timeout=120s ./... on Windows. This run used a simulated TUI for automated screen coverage.
+The updated full test suite passed with go test -buildvcs=false -count=1 -timeout=120s ./... on Windows. Build and vet also passed with -buildvcs=false. This run used a simulated TUI for automated screen coverage. The updated full race run again stopped in internal/tui with ThreadSanitizer: failed to restore address. All other packages with tests passed.
 
 ## Native demo and evidence
 
