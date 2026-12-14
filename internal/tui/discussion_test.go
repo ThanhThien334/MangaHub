@@ -79,6 +79,16 @@ func TestDiscussionTUISendsAndDisplaysLiveMessages(t *testing.T) {
 		app.ui.SetFocus(app.discussionView.Input)
 		return true
 	})
+	postMangaKey(t, screen, tcell.KeyF1, 0)
+	assertUIEventually(t, app, func() bool {
+		name, _ := app.pages.GetFrontPage()
+		return name == "help" && app.discussionView.Input.GetText() == "hello from TUI"
+	})
+	postMangaKey(t, screen, tcell.KeyEscape, 0)
+	assertUIEventually(t, app, func() bool {
+		return app.helpFocus == nil && app.ui.GetFocus() == app.discussionView.Input &&
+			strings.Contains(app.status.GetText(true), "WS: CONNECTED")
+	})
 	postMangaKey(t, screen, tcell.KeyEnter, 0)
 	select {
 	case message := <-received:

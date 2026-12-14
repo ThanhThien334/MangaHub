@@ -41,6 +41,9 @@ type App struct {
 	notifications       *notificationSession
 	notificationWorkers sync.WaitGroup
 	healthText          string
+	wsStatus            string
+	helpFocus           tview.Primitive
+	healthWorker        sync.WaitGroup
 	current             string
 	ctx                 context.Context
 	cancel              context.CancelFunc
@@ -51,17 +54,19 @@ type App struct {
 
 func New(api *client.APIClient) *App {
 	a := &App{
-		ui:     tview.NewApplication(),
-		pages:  tview.NewPages(),
-		status: tview.NewTextView(),
-		api:    api,
-		ready:  make(chan struct{}),
+		ui:         tview.NewApplication(),
+		pages:      tview.NewPages(),
+		status:     tview.NewTextView().SetDynamicColors(true),
+		healthText: "CHECKING",
+		api:        api,
+		ready:      make(chan struct{}),
 	}
 	a.login = screens.NewLogin(a.status, a.submitLogin, a.showRegister, a.quit)
 	a.register = screens.NewRegister(a.submitRegister, a.showLogin, a.quit)
 	a.pages.AddPage("login", a.login.View(a.status), true, false)
 	a.pages.AddPage("register", a.register.View(a.status), true, false)
 	a.Navigate("login")
+	a.renderConnectionStatus()
 	a.ui.SetRoot(a.pages, true)
 	a.ui.SetFocus(a.login.Form)
 	a.ui.SetInputCapture(a.onKey)
@@ -93,6 +98,7 @@ func (a *App) Register(name string, screen tview.Primitive) {
 }
 
 func (a *App) Navigate(name string) {
+	a.closeHelp()
 	a.current = name
 	a.pages.SwitchToPage(name)
 }
@@ -129,6 +135,33 @@ func (a *App) onKey(event *tcell.EventKey) *tcell.EventKey {
 		a.quit()
 		return nil
 	}
+	if a.helpFocus != nil {
+		if event.Key() == tcell.KeyEscape || event.Key() == tcell.KeyF1 || event.Rune() == '?' {
+			a.closeHelp()
+			return nil
+		}
+		if event.Key() != tcell.KeyCtrlL || a.main == nil {
+			return event
+		}
+	}
+	if event.Key() == tcell.KeyCtrlL && a.main != nil {
+		a.logout()
+		return nil
+	}
+	if event.Key() == tcell.KeyF1 || a.helpShortcut(event) {
+		a.openHelp()
+		return nil
+	}
+	if event.Key() == tcell.KeyEscape {
+		switch a.current {
+		case "register":
+			a.showLogin()
+			return nil
+		case "library-dialog":
+			a.dismissLibraryDialog()
+			return nil
+		}
+	}
 	if a.current == "library" {
 		return a.libraryKey(event)
 	}
@@ -145,10 +178,6 @@ func (a *App) onKey(event *tcell.EventKey) *tcell.EventKey {
 		a.openNotifications()
 		return nil
 	}
-	if a.current == "main" && event.Key() == tcell.KeyCtrlL {
-		a.openLibrary()
-		return nil
-	}
 	return a.catalogKey(event)
 }
 
@@ -160,9 +189,10 @@ func (a *App) Run() error {
 		a.libraryWorkers.Wait()
 		a.notificationWorkers.Wait()
 		a.discussionWorkers.Wait()
+		a.healthWorker.Wait()
 		a.updates.Clear()
 	}()
-	go a.pollHealth(a.ctx)
+	a.healthWorker.Go(func() { a.pollHealth(a.ctx) })
 	return a.ui.Run()
 }
 
@@ -250,11 +280,14 @@ func (a *App) openMain() {
 	}
 	a.pages.RemovePage("main")
 	a.pages.AddPage("main", a.main.View(a.status), true, false)
+	a.main.Form.AddButton("Help", a.openHelp)
+	a.renderConnectionStatus()
 	a.Navigate("main")
 	a.ui.SetFocus(a.main.Form)
 }
 
 func (a *App) logout() {
+	a.closeHelp()
 	a.stopNotifications()
 	a.stopLibrarySession()
 	a.closeBrowser()
@@ -263,6 +296,7 @@ func (a *App) logout() {
 	a.main = nil
 	a.api.SetToken("")
 	a.state = AppState{}
+	a.renderConnectionStatus()
 	a.login.ClearPassword()
 	a.login.SetMessage("", false)
 	a.register.ClearPasswords()
@@ -307,11 +341,11 @@ func (a *App) pollHealth(ctx context.Context) {
 		}
 		a.Do(func() {
 			if err != nil {
-				a.healthText = "API: OFFLINE"
+				a.healthText = "OFFLINE"
 			} else {
-				a.healthText = "API: OK"
+				a.healthText = "OK"
 			}
-			a.renderNotificationStatus()
+			a.renderConnectionStatus()
 		})
 	}
 

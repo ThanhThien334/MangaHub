@@ -107,11 +107,13 @@ In the TUI, confirm `API: OK`, use **Register** or sign in with a local account,
 
 ### Browse manga in the TUI
 
+Press **F1** for Help. **?** also opens Help outside text inputs. **Esc** closes Help and returns focus to the previous screen. **Ctrl+L** signs out and **Ctrl+Q** quits. The footer shows API health, TCP sync, UDP subscription, and WebSocket connection state. UDP is OFF until subscribed, and WebSocket is OFF outside a discussion.
+
 After signing in, select **Manga Browser**. Enter a title or part of a title, such as `Lanterns`, and press **Enter**. Use **Tab** to move among search, genre, and results. Open the genre dropdown with **Enter** and choose a filter. The browser fetches 20 results per page. Use **Ctrl+N** and **Ctrl+P** to move between pages.
 
 Press **Enter** on a results row to open Manga Details. Use the arrow or page keys to scroll. **Esc** returns to the same browser query, genre, page, and selection. If a catalog request fails, press **r** in Details or with focus outside the Browser search input to retry. From Browser, **Esc** returns to Main, where you can log out.
 
-From Manga Details, press **a** or select **Add to Library**. Open **My Library** from Main or press **Ctrl+L**. Press **s** to change status, **+** or **-** to adjust the chapter, **c** to set it directly, and **d** to review a deletion before confirming. **Enter** opens the selected manga, and **Esc** preserves the library selection on return. **r** retries a recoverable operation or refreshes the library.
+From Manga Details, press **a** or select **Add to Library**. Open **My Library** from Main. Press **s** to change status, **+** or **-** to adjust the chapter, **c** to set it directly, and **d** to review a deletion before confirming. **Enter** opens the selected manga, and **Esc** preserves the library selection on return. **r** retries a recoverable operation or refreshes the library.
 
 My Library shows the TCP connection state. A connected second TUI signed in to the same account automatically receives committed progress changes. After reconnect, the TUI loads a REST snapshot and reconciles events received during that request.
 

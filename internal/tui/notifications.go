@@ -55,7 +55,7 @@ func (a *App) stopNotifications() {
 		a.notifications.cancel()
 		a.notifications = nil
 		a.pages.RemovePage("notifications")
-		a.renderNotificationStatus()
+		a.renderConnectionStatus()
 	}
 }
 
@@ -130,10 +130,10 @@ func (a *App) receiveNotification(s *notificationSession, update udpnotify.Updat
 	s.toast = fmt.Sprintf("New chapter %d · %s", alert.Chapter, alert.Title)
 	s.toastUntil = time.Now().Add(5 * time.Second)
 	a.renderNotifications()
-	a.renderNotificationStatus()
 }
 
 func (a *App) renderNotifications() {
+	a.renderConnectionStatus()
 	s := a.notifications
 	label := "Notifications"
 	if s.unread != 0 {
@@ -157,12 +157,4 @@ func (a *App) renderNotifications() {
 		fmt.Fprintf(&text, "%s · Chapter %d · %s\n", alert.Title, alert.Chapter, alert.ReleasedAt.Local().Format("2006-01-02 15:04:05 MST"))
 	}
 	s.panel.SetText(text.String()).ScrollToBeginning()
-}
-
-func (a *App) renderNotificationStatus() {
-	text := a.healthText
-	if s := a.notifications; s != nil && time.Now().Before(s.toastUntil) {
-		text += "  |  " + s.toast
-	}
-	a.status.SetText(text)
 }

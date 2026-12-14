@@ -64,6 +64,7 @@ func (a *App) stopLibrarySession() {
 func (a *App) acceptSyncUpdate(s *librarySession, update tcpsync.ClientUpdate) {
 	if update.Status != "" {
 		s.status = update.Status
+		a.renderConnectionStatus()
 		a.api.SetSyncSession(s.token, update.SessionID)
 		if update.Status == tcpsync.Connected {
 			cancelRequest(&s.snapshot)
