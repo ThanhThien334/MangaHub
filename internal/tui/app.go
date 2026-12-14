@@ -32,6 +32,9 @@ type App struct {
 	browser             *mangaBrowser
 	details             *mangaDetails
 	personal            *librarySession
+	discussion          *discussionSession
+	discussionView      *screens.Discussion
+	discussionWorkers   sync.WaitGroup
 	tcpAddr             string
 	libraryWorkers      sync.WaitGroup
 	udpAddr             string
@@ -132,6 +135,12 @@ func (a *App) onKey(event *tcell.EventKey) *tcell.EventKey {
 	if a.current == "notifications" {
 		return a.notificationKey(event)
 	}
+	if a.current == "discussion" {
+		if event.Key() == tcell.KeyEscape {
+			a.closeDiscussion(true)
+			return nil
+		}
+	}
 	if a.current == "main" && a.notifications != nil && event.Key() == tcell.KeyCtrlN {
 		a.openNotifications()
 		return nil
@@ -147,8 +156,10 @@ func (a *App) Run() error {
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	defer func() {
 		a.cancel()
+		a.closeDiscussion(false)
 		a.libraryWorkers.Wait()
 		a.notificationWorkers.Wait()
+		a.discussionWorkers.Wait()
 		a.updates.Clear()
 	}()
 	go a.pollHealth(a.ctx)
@@ -232,7 +243,7 @@ func (a *App) checkSession() {
 func (a *App) openMain() {
 	a.api.SetToken(a.state.Token)
 	a.startLibrarySession()
-	a.main = screens.NewMain(a.state.User.Username, a.status, a.openBrowser, a.openLibrary, a.checkSession, a.logout, a.quit)
+	a.main = screens.NewMain(a.state.User.Username, a.status, a.openBrowser, a.openLibrary, a.openGeneralDiscussion, a.checkSession, a.logout, a.quit)
 	if a.udpAddr != "" {
 		a.startNotifications()
 		a.main.AddNotifications(a.openNotifications)
@@ -247,6 +258,7 @@ func (a *App) logout() {
 	a.stopNotifications()
 	a.stopLibrarySession()
 	a.closeBrowser()
+	a.closeDiscussion(false)
 	a.pages.RemovePage("main")
 	a.main = nil
 	a.api.SetToken("")

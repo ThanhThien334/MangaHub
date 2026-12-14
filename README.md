@@ -166,3 +166,11 @@ $env:MH005_DEMO_PASSWORD = Read-Host 'Disposable reader password (8+ characters)
 5. Stop the processes and remove the disposable databases and shell variables when finished.
 
 UDP and TCP carry plaintext JWTs. Keep them on loopback or a trusted private network. UDP can lose, reorder, or duplicate packets, and endpoint addresses can be spoofed. Server subscriptions and TUI history are memory-only. A bind or runtime error degrades UDP until API restart. Delivery has no replay or receipt guarantee.
+
+## Discussion
+
+After signing in, choose **Discussion** from Main to enter `general`. From Manga Details, choose **Discussion** to enter that manga's room. Enter a message and press **Enter** to send. Messages are delivered to connected members of the same room; the server supplies the sender name and timestamp. Press **Esc** to leave the room. The TUI reconnects after an API interruption and does not automatically resend messages.
+
+The authenticated WebSocket endpoint is `GET /ws?room=<roomID>` on the API HTTP address. Send the JWT in `Authorization: Bearer <token>`. The API accepts `general` or a room identifier of up to 64 ASCII letters, digits, `_`, `-`, `.`, or `:`. WebSocket chat is in memory only; it has no history or replay. Browser authentication and Web Frontend chat integration remain a separate workstream.
+
+Client text frames use `{"type":"chat","room":"general","text":"Hello"}`. The server broadcasts `type`, `room`, `user`, `text`, and UTC `ts` fields to that room. Text is trimmed and limited to 500 characters; blank text and control characters are rejected. Frames are limited to 4096 bytes. See the [MH-006 handoff](handoffs/MH-006-handoff.md) for lifecycle and verification details.

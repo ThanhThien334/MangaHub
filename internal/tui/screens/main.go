@@ -11,7 +11,7 @@ type Main struct {
 	Notifications *tview.Button
 }
 
-func NewMain(username string, status *tview.TextView, onBrowse, onLibrary, onCheck, onLogout, onQuit func()) *Main {
+func NewMain(username string, status *tview.TextView, onBrowse, onLibrary, onDiscussion, onCheck, onLogout, onQuit func()) *Main {
 	form := tview.NewForm()
 	form.SetBorder(true).SetTitle(" MangaHub ")
 	screen := &Main{
@@ -21,6 +21,7 @@ func NewMain(username string, status *tview.TextView, onBrowse, onLibrary, onChe
 	screen.Form.AddTextView("Signed in as", username, 0, 1, false, false)
 	screen.Form.AddButton("Manga Browser", onBrowse)
 	screen.Form.AddButton("My Library", onLibrary)
+	screen.Form.AddButton("Discussion", onDiscussion)
 	screen.Form.AddButton("Check session", onCheck)
 	screen.Form.AddButton("Logout", onLogout)
 	screen.Form.AddButton("Quit", onQuit)
