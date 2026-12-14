@@ -15,6 +15,8 @@ import (
 	"github.com/ThanhThien334/MangaHub/internal/db"
 	"github.com/ThanhThien334/MangaHub/internal/httpapi"
 	"github.com/ThanhThien334/MangaHub/internal/logging"
+	"github.com/ThanhThien334/MangaHub/internal/tcpsync"
+	"github.com/ThanhThien334/MangaHub/internal/udpnotify"
 	"github.com/ThanhThien334/MangaHub/proto/catalogpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -50,14 +52,49 @@ func run() error {
 		catalogClient = catalogpb.NewCatalogClient(conn)
 	}
 
+	tcpListener, err := net.Listen("tcp", cfg.TCPAddr)
+	if err != nil {
+		logger.Error("TCP sync listener failed", "error", err)
+		return err
+	}
+	hub := tcpsync.NewHub(cfg.JWTSecret)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	var publish func(udpnotify.Alert)
+	udp, err := udpnotify.Listen(cfg.UDPAddr, cfg.JWTSecret, logger)
+	if err != nil {
+		logger.Warn("UDP notifications degraded", "error", err)
+	} else {
+		publish = udp.Publish
+		udpDone := make(chan struct{})
+		go func() {
+			defer close(udpDone)
+			if err := udp.Serve(ctx); err != nil {
+				logger.Warn("UDP notifications degraded", "error", err)
+			}
+		}()
+		defer func() {
+			stop()
+			<-udpDone
+		}()
+	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouterWithCatalog(store, cfg.JWTSecret, catalogClient),
+		Handler:           httpapi.NewRouterWithRelease(store, cfg.JWTSecret, catalogClient, hub, os.Getenv("ADMIN_RELEASE_KEY"), publish),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	tcpDone := make(chan struct{})
+	tcpErr := make(chan error, 1)
+	go func() {
+		defer close(tcpDone)
+		tcpErr <- hub.Serve(ctx, tcpListener)
+	}()
+	defer func() {
+		stop()
+		<-tcpDone
+	}()
+	defer server.Close()
 
 	serverErr := make(chan error, 1)
 	go func() {
@@ -65,6 +102,14 @@ func run() error {
 	}()
 
 	select {
+	case err := <-tcpErr:
+		if err != nil {
+			logger.Error("TCP sync server stopped", "error", err)
+			return err
+		}
+		if ctx.Err() == nil {
+			return errors.New("TCP sync server stopped unexpectedly")
+		}
 	case err := <-serverErr:
 		if !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("api server stopped", "error", err)
@@ -72,19 +117,19 @@ func run() error {
 		}
 		return nil
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if err := server.Shutdown(shutdownCtx); err != nil {
-			logger.Error("api shutdown failed", "error", err)
-			return err
-		}
-		if err := <-serverErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("api server stopped", "error", err)
-			return err
-		}
-		logger.Info("api server stopped")
-		return nil
 	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("api shutdown failed", "error", err)
+		return err
+	}
+	if err := <-serverErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Error("api server stopped", "error", err)
+		return err
+	}
+	logger.Info("api server stopped")
+	return nil
 }
 
 func grpcTarget(addr string) string {

@@ -6,11 +6,12 @@ import (
 )
 
 type Main struct {
-	Form    *tview.Form
-	Message *tview.TextView
+	Form          *tview.Form
+	Message       *tview.TextView
+	Notifications *tview.Button
 }
 
-func NewMain(username string, status *tview.TextView, onCheck, onLogout, onQuit func()) *Main {
+func NewMain(username string, status *tview.TextView, onBrowse, onLibrary, onCheck, onLogout, onQuit func()) *Main {
 	form := tview.NewForm()
 	form.SetBorder(true).SetTitle(" MangaHub ")
 	screen := &Main{
@@ -18,11 +19,19 @@ func NewMain(username string, status *tview.TextView, onCheck, onLogout, onQuit 
 		Message: tview.NewTextView(),
 	}
 	screen.Form.AddTextView("Signed in as", username, 0, 1, false, false)
+	screen.Form.AddButton("Manga Browser", onBrowse)
+	screen.Form.AddButton("My Library", onLibrary)
 	screen.Form.AddButton("Check session", onCheck)
 	screen.Form.AddButton("Logout", onLogout)
 	screen.Form.AddButton("Quit", onQuit)
 	status.SetTextAlign(tview.AlignCenter)
 	return screen
+}
+
+func (s *Main) AddNotifications(open func()) {
+	s.Form.SetHorizontal(true)
+	s.Form.AddButton("Notifications", open)
+	s.Notifications = s.Form.GetButton(s.Form.GetButtonCount() - 1)
 }
 
 func (s *Main) View(status *tview.TextView) tview.Primitive {

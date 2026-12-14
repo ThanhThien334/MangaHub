@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -20,17 +21,29 @@ type AppState struct {
 }
 
 type App struct {
-	ui       *tview.Application
-	pages    *tview.Pages
-	status   *tview.TextView
-	api      *client.APIClient
-	state    AppState
-	login    *screens.Login
-	register *screens.Register
-	main     *screens.Main
-	current  string
-	ctx      context.Context
-	cancel   context.CancelFunc
+	ui                  *tview.Application
+	pages               *tview.Pages
+	status              *tview.TextView
+	api                 *client.APIClient
+	state               AppState
+	login               *screens.Login
+	register            *screens.Register
+	main                *screens.Main
+	browser             *mangaBrowser
+	details             *mangaDetails
+	personal            *librarySession
+	tcpAddr             string
+	libraryWorkers      sync.WaitGroup
+	udpAddr             string
+	notifications       *notificationSession
+	notificationWorkers sync.WaitGroup
+	healthText          string
+	current             string
+	ctx                 context.Context
+	cancel              context.CancelFunc
+	screen              tcell.Screen
+	ready               chan struct{}
+	updates             sync.Map
 }
 
 func New(api *client.APIClient) *App {
@@ -39,6 +52,7 @@ func New(api *client.APIClient) *App {
 		pages:  tview.NewPages(),
 		status: tview.NewTextView(),
 		api:    api,
+		ready:  make(chan struct{}),
 	}
 	a.login = screens.NewLogin(a.status, a.submitLogin, a.showRegister, a.quit)
 	a.register = screens.NewRegister(a.submitRegister, a.showLogin, a.quit)
@@ -48,8 +62,27 @@ func New(api *client.APIClient) *App {
 	a.ui.SetRoot(a.pages, true)
 	a.ui.SetFocus(a.login.Form)
 	a.ui.SetInputCapture(a.onKey)
+	a.ui.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
+		if a.screen == nil {
+			a.screen = screen
+			close(a.ready)
+		}
+		return false
+	})
 	a.ui.EnableMouse(true)
 	return a
+}
+
+func NewWithTCP(api *client.APIClient, address string) *App {
+	app := New(api)
+	app.tcpAddr = address
+	return app
+}
+
+func NewWithNetwork(api *client.APIClient, tcpAddr, udpAddr string) *App {
+	app := NewWithTCP(api, tcpAddr)
+	app.udpAddr = udpAddr
+	return app
 }
 
 func (a *App) Register(name string, screen tview.Primitive) {
@@ -62,20 +95,62 @@ func (a *App) Navigate(name string) {
 }
 
 func (a *App) Do(update func()) {
-	a.ui.QueueUpdateDraw(update)
+	ctx := a.requestContext()
+	select {
+	case <-a.ready:
+	case <-ctx.Done():
+		return
+	}
+
+	// Posting a key wakes tview without waiting for its event loop to finish the update.
+	event := tcell.NewEventKey(tcell.KeyNUL, 0, tcell.ModNone)
+	a.updates.Store(event, update)
+	for ctx.Err() == nil {
+		if err := a.screen.PostEvent(event); err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	a.updates.Delete(event)
 }
 
 func (a *App) onKey(event *tcell.EventKey) *tcell.EventKey {
+	if update, ok := a.updates.LoadAndDelete(event); ok {
+		update.(func())()
+		return nil
+	}
 	if event.Key() == tcell.KeyCtrlC || event.Key() == tcell.KeyCtrlQ {
 		a.quit()
 		return nil
 	}
-	return event
+	if a.current == "library" {
+		return a.libraryKey(event)
+	}
+	if a.current == "notifications" {
+		return a.notificationKey(event)
+	}
+	if a.current == "main" && a.notifications != nil && event.Key() == tcell.KeyCtrlN {
+		a.openNotifications()
+		return nil
+	}
+	if a.current == "main" && event.Key() == tcell.KeyCtrlL {
+		a.openLibrary()
+		return nil
+	}
+	return a.catalogKey(event)
 }
 
 func (a *App) Run() error {
 	a.ctx, a.cancel = context.WithCancel(context.Background())
-	defer a.cancel()
+	defer func() {
+		a.cancel()
+		a.libraryWorkers.Wait()
+		a.notificationWorkers.Wait()
+		a.updates.Clear()
+	}()
 	go a.pollHealth(a.ctx)
 	return a.ui.Run()
 }
@@ -126,7 +201,8 @@ func (a *App) submitRegister(username, email, password, confirm string) {
 }
 
 func (a *App) checkSession() {
-	if a.main == nil {
+	main := a.main
+	if main == nil {
 		return
 	}
 	a.main.SetBusy(true)
@@ -134,7 +210,10 @@ func (a *App) checkSession() {
 	go func() {
 		user, err := a.api.Me(a.requestContext())
 		a.Do(func() {
-			a.main.SetBusy(false)
+			if a.main != main {
+				return
+			}
+			main.SetBusy(false)
 			if err != nil {
 				var apiErr *client.APIError
 				if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusUnauthorized {
@@ -152,7 +231,12 @@ func (a *App) checkSession() {
 
 func (a *App) openMain() {
 	a.api.SetToken(a.state.Token)
-	a.main = screens.NewMain(a.state.User.Username, a.status, a.checkSession, a.logout, a.quit)
+	a.startLibrarySession()
+	a.main = screens.NewMain(a.state.User.Username, a.status, a.openBrowser, a.openLibrary, a.checkSession, a.logout, a.quit)
+	if a.udpAddr != "" {
+		a.startNotifications()
+		a.main.AddNotifications(a.openNotifications)
+	}
 	a.pages.RemovePage("main")
 	a.pages.AddPage("main", a.main.View(a.status), true, false)
 	a.Navigate("main")
@@ -160,6 +244,11 @@ func (a *App) openMain() {
 }
 
 func (a *App) logout() {
+	a.stopNotifications()
+	a.stopLibrarySession()
+	a.closeBrowser()
+	a.pages.RemovePage("main")
+	a.main = nil
 	a.api.SetToken("")
 	a.state = AppState{}
 	a.login.ClearPassword()
@@ -206,10 +295,11 @@ func (a *App) pollHealth(ctx context.Context) {
 		}
 		a.Do(func() {
 			if err != nil {
-				a.status.SetText("API: OFFLINE")
+				a.healthText = "API: OFFLINE"
 			} else {
-				a.status.SetText("API: OK")
+				a.healthText = "API: OK"
 			}
+			a.renderNotificationStatus()
 		})
 	}
 
