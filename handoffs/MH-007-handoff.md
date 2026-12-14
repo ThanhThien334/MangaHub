@@ -10,6 +10,8 @@ The regression test `TestLibraryReconnectRetriesWhenCatalogRecovers` uses a live
 
 The focused regression passed on Windows with `go test -buildvcs=false -count=1 -timeout=90s -run '^TestLibraryReconnectRetriesWhenCatalogRecovers$' -v ./internal/tui`. The terminal was simulated, so the native demo still needs its own evidence.
 
+Windows workspace verification passed for `go build -buildvcs=false ./...`, `go vet -buildvcs=false ./...`, and `go test -buildvcs=false -count=1 -timeout=120s ./...`. The full `go test -race -count=1 ./...` run exited 1 because `internal/tui` reported `ThreadSanitizer: failed to restore address`. All other packages with tests passed that race run. Repeat the full race check in the Windows environment that passed MH-006.
+
 ## Native demo and evidence
 
 Use separate temporary SQLite databases and loopback endpoints. Start Catalog, API, and three TUIs following the README. Use Alice in A and B for progress sync and Charlie in C for account isolation. Sign B in as Bob for the separate chat portion. Record ports, date, branch commit, and actual outcomes.
