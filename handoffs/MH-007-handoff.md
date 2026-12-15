@@ -1,6 +1,6 @@
 # MH-007 — Stabilization, Verification & Release
 
-Base: ThanhThien334/MangaHub main at `b8d58b919ca2b8e355a3fa9c3175d44aa66800cf`, which merged MH-006 in PR #1. CP7 and CP8 are open.
+Base: ThanhThien334/MangaHub main at `b8d58b919ca2b8e355a3fa9c3175d44aa66800cf`, which merged MH-006 in PR #1. MH-007 was merged in PR #2. CP7 technical verification passed on 2026-12-15 based on Owner evidence. Formal PM acceptance and CP8 remain open.
 
 ## Stabilization
 
@@ -8,9 +8,9 @@ When TCP reconnected before Catalog recovered, `GET /api/library` could fail onc
 
 The regression test `TestLibraryReconnectRetriesWhenCatalogRecovers` uses a live TCP listener, the Gin REST router, a simulated terminal, and controlled gRPC Catalog failures. It expects the TUI to display the updated chapter after Catalog recovers without any keypress.
 
-The focused regression passed on Windows with `go test -buildvcs=false -count=1 -timeout=90s -run '^TestLibraryReconnectRetriesWhenCatalogRecovers$' -v ./internal/tui`. The terminal was simulated, so the native demo still needs its own evidence.
+The focused regression passed on Windows with `go test -buildvcs=false -count=1 -timeout=90s -run '^TestLibraryReconnectRetriesWhenCatalogRecovers$' -v ./internal/tui`. The terminal was simulated. The later native run is recorded below.
 
-Windows workspace verification passed for `go build -buildvcs=false ./...`, `go vet -buildvcs=false ./...`, and `go test -buildvcs=false -count=1 -timeout=120s ./...`. The full `go test -race -count=1 ./...` run exited 1 because `internal/tui` reported `ThreadSanitizer: failed to restore address`. All other packages with tests passed that race run. Repeat the full race check in the Windows environment that passed MH-006.
+Windows workspace verification passed for `go build -buildvcs=false ./...`, `go vet -buildvcs=false ./...`, and `go test -buildvcs=false -count=1 -timeout=120s ./...`. The full `go test -race -count=1 ./...` run exited 1 because `internal/tui` reported `ThreadSanitizer: failed to restore address`. All other packages with tests passed that race run. The Owner's later Windows race run passed as recorded below.
 
 ### TUI integration
 
@@ -18,7 +18,23 @@ The shared footer shows HTTP API health, TCP synchronization, UDP subscription a
 
 The updated full test suite passed with go test -buildvcs=false -count=1 -timeout=120s ./... on Windows. Build and vet also passed with -buildvcs=false. This run used a simulated TUI for automated screen coverage. The updated full race run again stopped in internal/tui with ThreadSanitizer: failed to restore address. All other packages with tests passed.
 
-## Native demo and evidence
+## CP7 acceptance evidence — 2026-12-15
+
+Owner-reported Windows run on MH-007, using the native Go TUI with three sessions, loopback services and temporary SQLite databases. Catalog ran on 9092, API and WebSocket on 8080, TCP on 9000 and UDP on 9001.
+
+| Check | Observed result |
+| --- | --- |
+| HTTP and gRPC | Account login and Catalog-backed search/details worked in the TUI. A added Lanterns Beyond the Vale to My Library. |
+| TCP progress and account isolation | A saved chapter 1 at version 2. B displayed chapter 1 and version 2 under the same account. C, signed in as a different account, showed an empty library. |
+| UDP subscriptions | The release endpoint returned manga-001 with 43 chapters. Both subscribed TUIs displayed the chapter 43 alert. C was OFF and showed no alert. |
+| WebSocket room chat | Owner confirmed both A-to-B and B-to-A message delivery in general. C was in the manga room and did not receive the general traffic. |
+| Help and navigation | F1 opened MangaHub Help. Esc returned to the Message field with the testing help draft intact. Owner confirmed navigation, logout with account isolation, and quit passed. |
+| Catalog outage and recovery | My Library displayed the Catalog-unavailable retry message. After Catalog returned, the message cleared, chapter 1 and version 2 were preserved, and the Catalog total refreshed from 42 to 43. |
+| Windows race test | Owner ran go test -race -count=1 ./... with CGO_ENABLED=1. All packages with tests passed, including internal/tui. This supersedes the earlier failed race run for CP7. |
+
+PM acceptance is tracked separately from the technical result. This record does not attribute an additional abrupt WebSocket disconnect or API restart while chatting to the CP7 run. Those outcomes were reported during MH-006. CP8 still requires clean-clone startup verification, the final demo rehearsal, the English technical report, and the submission archive.
+
+## Demo runbook
 
 Use separate temporary SQLite databases and loopback endpoints. Start Catalog, API, and three TUIs following the README. Use Alice in A and B for progress sync and Charlie in C for account isolation. Sign B in as Bob for the separate chat portion. Record ports, date, branch commit, and actual outcomes.
 
@@ -32,7 +48,7 @@ Use separate temporary SQLite databases and loopback endpoints. Start Catalog, A
 | 7–10 min | Both students trace the five protocol paths and explain one failure mode each. | Use actual endpoints and show the relevant code paths. |
 | 10–15 min | Show a reproducible negative test and rehearse a small adaptation or debugging task. | Both students can explain the symptom, fix, and retest. Confirm orderly TUI/API/Catalog exit. |
 
-Prior MH-006 evidence reported by the Owner includes a successful Windows `go test -race ./...`, `bob left` observed by Alice, and sending again after API restart. These results are for MH-006. Record the chapter recovery, integrated five-protocol demo, and release checks for the MH-007 candidate separately.
+Prior MH-006 evidence reported by the Owner includes a successful Windows `go test -race ./...`, `bob left` observed by Alice, and sending again after API restart. These results are for MH-006. See the CP7 evidence above for the MH-007 run. Record the final CP8 rehearsal separately.
 
 ### Verify automatic library recovery on Windows
 
