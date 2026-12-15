@@ -185,4 +185,4 @@ PR #1 merged authenticated room discussion and the Discussion TUI into the canon
 
 ## MH-007 — Stabilization, Verification & Release
 
-See the [MH-007 handoff](handoffs/MH-007-handoff.md) for automatic library recovery, native demo steps, and CP7/CP8 evidence still required.
+CP7 technical verification passed on 2026-12-15 based on the Owner's native Windows run and full race test. See the [MH-007 handoff](handoffs/MH-007-handoff.md) for observed results. Formal PM acceptance and CP8 release verification remain open.
