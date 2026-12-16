@@ -447,7 +447,7 @@ export const ProgressScreen: React.FC = () => {
                   <input
                     type="number"
                     min={0}
-                    max={total ?? 9999}
+                    max={total && total > 0 ? total : undefined}
                     value={draftStr}
                     onChange={(e) =>
                       setDraftChapters((prev) => ({
