@@ -316,6 +316,16 @@ export const MangaDetailsScreen: React.FC = () => {
               </span>
               <span aria-hidden="true">·</span>
               <span className="capitalize">{manga.status}</span>
+              {manga.id.startsWith('mangadex:') && (
+                <a
+                  href={`https://mangadex.org/title/${encodeURIComponent(manga.id.slice('mangadex:'.length))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  Metadata from MangaDex
+                </a>
+              )}
               {manga.total_chapters > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -438,7 +448,7 @@ export const MangaDetailsScreen: React.FC = () => {
                       <input
                         type="number"
                         min={0}
-                        max={maxChapters ?? 9999}
+                        max={maxChapters}
                         value={chapterInput}
                         onChange={(e) => setChapterInput(e.target.value)}
                         aria-label="Current chapter"

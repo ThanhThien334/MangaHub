@@ -103,6 +103,14 @@ The React frontend is in [web/](web/README.md). It requires Node.js 22.12 or lat
 
 Web registration, sign-in, Catalog search, Library and reading progress use the Go REST API in Live mode. Web Discussion and Notifications are simulated previews. The TUI provides live chat and chapter alerts.
 
+**Catalog example:** Search for **One Piece** in Discovery or Manga Browser, open its details, and add it to My Library to track reading progress. Its title, author, status and genre metadata are sourced from [MangaDex](https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece). The seeded chapter limit uses the latest numbered chapter verified in the [VIZ chapter listing](https://www.viz.com/shonenjump/chapters/one-piece) when the record was added. Restart Catalog to load the new record into SQLite.
+
+### Find extra titles in MangaDex
+
+Use the same search field in **Discovery** or **Manga Browser**. On the first page with no genre filter, Catalog searches its SQLite data first and looks up to ten MangaDex results when there are no local matches. Catalog saves the returned metadata under stable MangaDex IDs. Open a result, select **Add to Library**, and save the current chapter as usual. An imported title without a verified chapter total allows manual entry of a nonnegative whole chapter number. Reading history is represented by the latest saved position.
+
+Public metadata is provided by [MangaDex](https://mangadex.org/). The lookup needs Internet access from Catalog. When MangaDex is unavailable, external lookups return 503 while local matches and saved titles remain available. The 30 local seed records remain available for offline demonstrations.
+
 ## Smoke check
 
 In a separate PowerShell, register a disposable local account and use its token to check the catalog-backed routes.

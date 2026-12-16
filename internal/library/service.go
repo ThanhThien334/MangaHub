@@ -193,7 +193,7 @@ func (s *Service) UpdateProgress(ctx context.Context, userID, mangaID string, ch
 	if err != nil {
 		return db.ReadingProgress{}, err
 	}
-	if chapter > int64(manga.GetTotalChapters()) {
+	if chapter > int64(manga.GetTotalChapters()) && !(manga.GetTotalChapters() == 0 && strings.HasPrefix(mangaID, "mangadex:")) {
 		return db.ReadingProgress{}, InvalidRequest("chapter must not exceed total_chapters")
 	}
 

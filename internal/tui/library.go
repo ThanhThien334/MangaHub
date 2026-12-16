@@ -99,7 +99,7 @@ func (a *App) renderLibrary() {
 		v.table.SetCell(row, 0, tview.NewTableCell(tview.Escape(item.Title)).SetExpansion(1)).
 			SetCellSimple(row, 1, item.Status).
 			SetCellSimple(row, 2, strconv.FormatInt(item.Chapter, 10)).
-			SetCellSimple(row, 3, strconv.FormatInt(item.TotalChapters, 10)).
+			SetCellSimple(row, 3, libraryChapterTotal(item)).
 			SetCellSimple(row, 4, strconv.FormatInt(item.Version, 10))
 	}
 	v.table.Select(target, 0)
@@ -160,8 +160,12 @@ func (a *App) editChapter(item client.LibraryItem) {
 	save := func() {
 		text := form.GetFormItem(0).(*tview.InputField).GetText()
 		chapter, err := strconv.ParseInt(strings.TrimSpace(text), 10, 64)
-		if err != nil || chapter < 0 || chapter > item.TotalChapters {
-			message.SetText(fmt.Sprintf("Enter a whole chapter number between 0 and %d.", item.TotalChapters))
+		if err != nil || chapter < 0 || exceedsLibraryChapterLimit(item, chapter) {
+			if unknownLibraryChapterTotal(item) {
+				message.SetText("Enter a nonnegative whole chapter number.")
+			} else {
+				message.SetText(fmt.Sprintf("Enter a whole chapter number between 0 and %d.", item.TotalChapters))
+			}
 			return
 		}
 		a.dismissLibraryDialog()
@@ -205,7 +209,7 @@ func (a *App) confirmLibraryDelete(item client.LibraryItem) {
 
 func (a *App) changeChapter(item client.LibraryItem, chapter int64) {
 	s := a.personal
-	if chapter < 0 || chapter > item.TotalChapters {
+	if chapter < 0 || exceedsLibraryChapterLimit(item, chapter) {
 		s.message = fmt.Sprintf("Chapter must be between 0 and %d.", item.TotalChapters)
 		a.renderLibrary()
 		return
@@ -345,4 +349,19 @@ func retryableLibraryError(err error) bool {
 	var apiErr *client.APIError
 	var netErr net.Error
 	return errors.As(err, &netErr) || (errors.As(err, &apiErr) && apiErr.StatusCode >= http.StatusInternalServerError)
+}
+
+func unknownLibraryChapterTotal(item client.LibraryItem) bool {
+	return item.TotalChapters == 0 && strings.HasPrefix(item.MangaID, "mangadex:")
+}
+
+func exceedsLibraryChapterLimit(item client.LibraryItem, chapter int64) bool {
+	return !unknownLibraryChapterTotal(item) && chapter > item.TotalChapters
+}
+
+func libraryChapterTotal(item client.LibraryItem) string {
+	if unknownLibraryChapterTotal(item) {
+		return "?"
+	}
+	return strconv.FormatInt(item.TotalChapters, 10)
 }
