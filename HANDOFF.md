@@ -185,4 +185,4 @@ PR #1 merged authenticated room discussion and the Discussion TUI into the canon
 
 ## MH-007 — Stabilization, Verification & Release
 
-CP7 technical verification passed on 2026-12-15 based on the Owner's native Windows run and full race test. See the [MH-007 handoff](handoffs/MH-007-handoff.md) for observed results. Formal PM acceptance and CP8 release verification remain open.
+CP7 technical verification passed on 2026-12-15 based on the Owner's native Windows run and full race test. See the [MH-007 handoff](handoffs/MH-007-handoff.md) for observed results. The Owner completed the CP8 technical run on 2026-12-16 from a clean clone at `740b900`, including native verification and three runs of the race tests. Formal PM acceptance and the remaining CP8 release deliverables are open.

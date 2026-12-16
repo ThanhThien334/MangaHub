@@ -58,9 +58,25 @@ Prior MH-006 evidence reported by the Owner includes a successful Windows `go te
 4. Restart Catalog with its original database path. Watch My Library without pressing `r`. The retry message should clear and the library should display the saved chapter. With retry delays capped at 8 seconds, allow time for the next retry and the Catalog connection to recover.
 5. Record the observed outcome and any error text. Repeat with a second TUI signed into the same account if the demo includes verifying continued live progress synchronization after recovery.
 
+## CP8 technical verification — 2026-12-16
+
+The Owner tested a clean clone of main at `740b900673135be0a38907a76f1a68c5f2c205f9` on Windows amd64 with Go 1.27.3 and disposable SQLite databases.
+
+| Check | Observed result |
+| --- | --- |
+| Clean clone and automated checks | `go mod download`, `go mod verify`, `go build ./...`, `go test -count=1 ./...`, and `go vet ./...` passed. With CGO enabled, `go test -race -count=3 ./...` passed across all packages with tests, including `internal/tui`. |
+| Native startup and validation | Catalog, API, and TUI ran from the clean clone. The Owner confirmed login, manga discovery, adding to the library, and rejection of an invalid chapter. Library requests without a token and with an invalid token returned unauthorized. |
+| TCP progress | A advanced to chapter 13, B updated without refresh, and the separate account in C kept an empty library. |
+| UDP release | The API returned chapter 43 for manga-001. One screenshot shows the chapter 43 alert, and the Owner confirmed the two subscribed sessions received it while C was OFF. |
+| WebSocket | A displayed Bob's message and departure, then sent another message while still connected. The Owner reported that C in the other room received no general messages. |
+| Restart and persistence | Search showed a Catalog outage and My Library displayed automatic retry. The Owner confirmed automatic recovery and that saved progress was still present after signing back in. |
+| Git hygiene | The working tree was clean. Git listed no tracked .env, SQLite database or sidecar files, or .exe files in the checked patterns. |
+
+The technical run above is complete. The older Guide 08 checks for interruption during an active SQLite write and before-and-after goroutine counts were not measured in this run. CP8 as a release checkpoint still awaits the final rehearsal, report, and submission archive. Formal PM acceptance remains separate.
+
 ## Release checks
 
-- Run build, vet, the full test suite and race detector from a clean clone of the candidate. Record actual results.
+- Clean-clone build, vet, full tests, race checks, and native startup were verified on the candidate above.
 - Recheck UDP listener degradation and graceful exit. The current server logs UDP bind/runtime failure and continues serving HTTP, TCP, and WebSocket. TCP and UDP demo traffic stays on loopback.
 - Prepare the English technical report with 4–5 pages of main content. Include a labeled system diagram, protocol rationale and failure modes, two end-to-end flows, observed test results, the reconnect defect and retest, each member’s contributions, and three AI-assisted interactions including a verification decision.
 - Confirm the group number and both members’ contribution details. Assemble `GroupXX_MangaHub.zip` with Go source, module files, proto and stubs, seed and migrations, tests, short README, sample configuration, and `REPORT.pdf`. Check the archive contents for local databases, credentials, binaries, and nested archives before submission.
