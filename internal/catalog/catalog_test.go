@@ -47,7 +47,7 @@ func TestCatalogMigrationSeedAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if total != 30 || len(items) != 30 {
+	if total != 31 || len(items) != 31 {
 		t.Fatalf("seed count after reopen = %d rows, total %d", len(items), total)
 	}
 }

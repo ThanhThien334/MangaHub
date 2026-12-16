@@ -28,6 +28,6 @@
   {"id":"manga-027","title":"Cloud Gardeners","author":"Ha Nguyen","description":"A family tends floating gardens that drift between distant settlements.","status":"ongoing","total_chapters":32,"cover_url":"/covers/manga-027.jpg","genres":["Fantasy","Slice of Life"]},
   {"id":"manga-028","title":"Midnight Practice Room","author":"Tam Bui","description":"A violinist and a drummer prepare a community hall for its final concert.","status":"completed","total_chapters":25,"cover_url":"/covers/manga-028.jpg","genres":["Romance","Slice of Life"]},
   {"id":"manga-029","title":"Rook and the Brass Giant","author":"Dat Ho","description":"A young engineer pilots a brass guardian to defend a remote mining town.","status":"ongoing","total_chapters":57,"cover_url":"/covers/manga-029.jpg","genres":["Action","Fantasy"]},
-  {"id":"manga-030","title":"A Place for Every Recipe","author":"Lan Pham","description":"A traveling cook collects recipes and stories from roadside inns.","status":"ongoing","total_chapters":18,"cover_url":"/covers/manga-030.jpg","genres":["Fantasy","Slice of Life"]}
+  {"id":"manga-030","title":"A Place for Every Recipe","author":"Lan Pham","description":"A traveling cook collects recipes and stories from roadside inns.","status":"ongoing","total_chapters":18,"cover_url":"/covers/manga-030.jpg","genres":["Fantasy","Slice of Life"]},
+  {"id":"manga-031","title":"One Piece","author":"Eiichiro Oda","description":"Monkey D. Luffy and the Straw Hat Pirates sail in search of the legendary One Piece treasure.","status":"ongoing","total_chapters":1201,"genres":["Action","Fantasy"]}
 ]
-

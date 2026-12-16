@@ -15,7 +15,8 @@ import (
 
 type rpcServer struct {
 	catalogpb.UnimplementedCatalogServer
-	store *Store
+	store    *Store
+	mangaDex *mangaDexSource
 }
 
 func NewGRPCServer(store *Store) *grpc.Server {
@@ -25,7 +26,8 @@ func NewGRPCServer(store *Store) *grpc.Server {
 }
 
 func NewReflectedGRPCServer(store *Store) *grpc.Server {
-	server := NewGRPCServer(store)
+	server := grpc.NewServer()
+	catalogpb.RegisterCatalogServer(server, &rpcServer{store: store, mangaDex: newMangaDexSource()})
 	reflection.Register(server)
 	return server
 }
@@ -58,6 +60,16 @@ func (s *rpcServer) SearchManga(ctx context.Context, request *catalogpb.SearchMa
 	manga, total, err := s.store.SearchManga(ctx, strings.TrimSpace(request.GetQuery()), strings.TrimSpace(request.GetGenre()), limit, request.GetOffset())
 	if err != nil {
 		return nil, status.Error(codes.Internal, "could not search manga")
+	}
+	if total == 0 && request.GetOffset() == 0 && strings.TrimSpace(request.GetGenre()) == "" && s.mangaDex != nil {
+		manga, err = s.mangaDex.lookup(ctx, strings.TrimSpace(request.GetQuery()), limit)
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "external manga metadata is temporarily unavailable")
+		}
+		if err := s.store.saveMangaDexResults(ctx, manga); err != nil {
+			return nil, status.Error(codes.Internal, "could not save external manga metadata")
+		}
+		total = int32(len(manga))
 	}
 	response := &catalogpb.SearchMangaResponse{Total: total, Mangas: make([]*catalogpb.Manga, 0, len(manga))}
 	for _, item := range manga {
