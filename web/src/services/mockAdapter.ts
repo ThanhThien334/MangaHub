@@ -21,7 +21,6 @@ import {
 } from '../types/models';
 import {
   INITIAL_MOCK_LIBRARY_DTOS,
-  INITIAL_MOCK_MESSAGES,
   INITIAL_MOCK_NOTIFICATIONS,
   INITIAL_MOCK_ROOMS,
   MOCK_DEMO_USER,
@@ -101,7 +100,7 @@ class MockDataAdapter {
     if (!hasStorage()) {
       this.librariesByUser = this.createDefaultLibrariesMap();
       this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
-      this.messages = clone(INITIAL_MOCK_MESSAGES);
+      this.messages = {};
       return;
     }
 
@@ -121,12 +120,16 @@ class MockDataAdapter {
 
       const savedMessages = globalThis.localStorage.getItem(STORAGE_KEY_MESSAGES);
       this.messages = savedMessages
-        ? (JSON.parse(savedMessages) as Record<string, DiscussionMessage[]>)
-        : clone(INITIAL_MOCK_MESSAGES);
+        ? Object.fromEntries(
+            Object.entries(JSON.parse(savedMessages) as Record<string, DiscussionMessage[]>).map(
+              ([roomId, messages]) => [roomId, messages.filter((message) => message.id.startsWith('msg_sim_'))]
+            )
+          )
+        : {};
     } catch {
       this.librariesByUser = this.createDefaultLibrariesMap();
       this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
-      this.messages = clone(INITIAL_MOCK_MESSAGES);
+      this.messages = {};
     }
   }
 
@@ -150,7 +153,7 @@ class MockDataAdapter {
     this.librariesByUser = this.createDefaultLibrariesMap();
     this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
     this.rooms = clone(INITIAL_MOCK_ROOMS);
-    this.messages = clone(INITIAL_MOCK_MESSAGES);
+    this.messages = {};
     this.simulatedFault = 'none';
     this.delayOverrideMs = null;
     this.persist();

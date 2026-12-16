@@ -1,7 +1,6 @@
 import {
   CatalogMangaDTO,
   CoverArtworkFallback,
-  DiscussionMessage,
   DiscussionRoom,
   Genre,
   LibraryItemDTO,
@@ -393,95 +392,3 @@ export const INITIAL_MOCK_ROOMS: DiscussionRoom[] = [
     source: 'simulated',
   },
 ];
-
-export const INITIAL_MOCK_MESSAGES: Record<string, DiscussionMessage[]> = {
-  'room-general': [
-    {
-      id: 'msg_01',
-      room_id: 'room-general',
-      author_id: 'usr_hana',
-      author_name: 'Hana_M',
-      content: 'Anyone else catching up on The Glass Herbarium this week? The architectural linework in the conservatory spreads is remarkable.',
-      created_at: '2026-12-10T04:55:00Z',
-      source: 'simulated',
-    },
-    {
-      id: 'msg_02',
-      room_id: 'room-general',
-      author_id: 'usr_kaito',
-      author_name: 'KaitoS',
-      content: 'Just finished Lantern Alley Counter last night. Short run at 48 chapters, zero filler.',
-      created_at: '2026-12-10T05:04:00Z',
-      source: 'simulated',
-    },
-    {
-      id: 'msg_03',
-      room_id: 'room-general',
-      author_id: 'usr_mina',
-      author_name: 'Mina_T',
-      content: 'Orbital Relay 09 Ch. 79 dropped early—heading over to the series room once I log my progress.',
-      created_at: '2026-12-10T05:12:00Z',
-      source: 'simulated',
-    },
-  ],
-  'room-kurogane-drift': [
-    {
-      id: 'msg_kd_01',
-      room_id: 'room-kurogane-drift',
-      author_id: 'usr_ken',
-      author_name: 'Kenji_R',
-      content: 'Notice how the route map on page 6 matches the abandoned spur from Volume 2?',
-      created_at: '2026-12-10T04:30:00Z',
-      chapter_ref: 68,
-      source: 'simulated',
-    },
-    {
-      id: 'msg_kd_02',
-      room_id: 'room-kurogane-drift',
-      author_id: 'usr_sara',
-      author_name: 'SaraN',
-      content: 'The stationmaster clearly swapped the freight seals before Daichi even boarded Car 5.',
-      created_at: '2026-12-10T04:48:00Z',
-      is_spoiler: true,
-      chapter_ref: 68,
-      source: 'simulated',
-    },
-  ],
-  'room-orbital-relay': [
-    {
-      id: 'msg_or_01',
-      room_id: 'room-orbital-relay',
-      author_id: 'usr_mina',
-      author_name: 'Mina_T',
-      content: 'Loved the silent 4-page EVA sequence outside the dish before the radio burst hits.',
-      created_at: '2026-12-10T04:19:00Z',
-      chapter_ref: 79,
-      source: 'simulated',
-    },
-  ],
-  'room-wisteria-blade': [
-    {
-      id: 'msg_wb_01',
-      room_id: 'room-wisteria-blade',
-      author_id: 'usr_jun',
-      author_name: 'Jun_K',
-      content: 'Chapter 54 finally connects the river ferryman to the magistrate’s first apprenticeship.',
-      created_at: '2026-12-09T22:35:00Z',
-      chapter_ref: 54,
-      is_spoiler: true,
-      source: 'simulated',
-    },
-  ],
-  'room-salt-citadel': [
-    {
-      id: 'msg_sc_01',
-      room_id: 'room-salt-citadel',
-      author_id: 'usr_toma',
-      author_name: 'Toma_V',
-      content: 'Compiled the cliff contour lines from chapters 80-92—the upper cistern sits directly above the fault line.',
-      created_at: '2026-12-09T19:10:00Z',
-      chapter_ref: 92,
-      source: 'simulated',
-    },
-  ],
-};
