@@ -1,0 +1,6 @@
+{
+  "name": "MangaHub",
+  "description": "Manga discovery, personal library, reading progress tracking, and discussion workspace frontend for the MangaHub platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
