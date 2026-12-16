@@ -82,6 +82,27 @@ Use the example JWT secret for disposable local development only. Keep real secr
 
 The API TCP and UDP listeners default to `:9000` and `:9001`. The TUI targets their loopback equivalents by default. Bind HTTP, gRPC, TCP, and UDP to loopback for the local demo.
 
+## Run the web frontend on Windows
+
+The React frontend is in [web/](web/README.md). It requires Node.js 22.12 or later and npm.
+
+1. Start Catalog, then API as shown in [Run locally](#run-locally). If the CP8 Catalog and API are already running and HTTP is listening at port 8080, use those processes.
+2. From the MangaHub repository root, open a separate PowerShell terminal and run:
+
+   ```powershell
+   Set-Location .\web
+   if (-not (Test-Path -LiteralPath .env.local)) {
+       Copy-Item -LiteralPath .env.example -Destination .env.local
+   }
+   npm.cmd ci
+   npm.cmd run dev
+   ```
+
+3. Open [MangaHub Web](http://localhost:3000/), or use the Local URL printed by Vite. In **Settings**, select **Live Go REST** if the browser has saved Mock mode. Leave **Trusted Backend Origin** blank for local development. Vite forwards browser requests under `/api` to `http://127.0.0.1:8080`. If the API uses a different address, set `VITE_DEV_PROXY_TARGET` in `web/.env.local` and restart Vite.
+4. Sign in with an account from the running API. To verify shared data, open **Library** on the web and **My Library** in the TUI with that same account. Save a chapter on the web and check that the TUI shows the new value. Press `r` in My Library if you need to refresh.
+
+Web registration, sign-in, Catalog search, Library and reading progress use the Go REST API in Live mode. Web Discussion and Notifications are simulated previews. The TUI provides live chat and chapter alerts.
+
 ## Smoke check
 
 In a separate PowerShell, register a disposable local account and use its token to check the catalog-backed routes.
