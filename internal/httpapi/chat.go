@@ -15,6 +15,7 @@ type chatHandler struct {
 	hub      *chat.Hub
 	secret   string
 	upgrader websocket.Upgrader
+	tickets  browserChatTickets
 }
 
 func registerChatRoutes(router *gin.Engine, secret string, hub *chat.Hub) {
@@ -22,8 +23,21 @@ func registerChatRoutes(router *gin.Engine, secret string, hub *chat.Hub) {
 		hub:      hub,
 		secret:   secret,
 		upgrader: websocket.Upgrader{CheckOrigin: sameOriginOrNative},
+		tickets:  browserChatTickets{items: make(map[string]browserChatTicket)},
 	}
 	router.GET("/ws", handler.connect)
+	router.POST("/api/discussion/ticket", handler.issueTicket)
+	router.GET("/api/discussion/ws", handler.connectBrowser)
+}
+
+func (h *chatHandler) connectBrowser(c *gin.Context) {
+	room := c.Query("room")
+	claims, ok := h.browserClaims(c, room)
+	if !ok {
+		writeChatError(c, http.StatusUnauthorized, "unauthorized", "chat ticket is invalid or expired")
+		return
+	}
+	h.upgrade(c, claims, true)
 }
 
 func (h *chatHandler) connect(c *gin.Context) {
@@ -32,6 +46,10 @@ func (h *chatHandler) connect(c *gin.Context) {
 		writeChatError(c, http.StatusUnauthorized, "unauthorized", "authentication required")
 		return
 	}
+	h.upgrade(c, claims, false)
+}
+
+func (h *chatHandler) upgrade(c *gin.Context, claims auth.Claims, browser bool) {
 	roomValues, ok := c.Request.URL.Query()["room"]
 	if !ok || len(roomValues) != 1 || !validRoom(roomValues[0]) {
 		writeChatError(c, http.StatusBadRequest, "invalid_request", "a valid room is required")
@@ -46,7 +64,11 @@ func (h *chatHandler) connect(c *gin.Context) {
 		writeChatError(c, http.StatusServiceUnavailable, "capacity_exceeded", "chat room is at capacity")
 		return
 	}
-	conn, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
+	upgrader := h.upgrader
+	if browser {
+		upgrader.Subprotocols = []string{browserChatProtocol}
+	}
+	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		h.hub.Cancel(reservation)
 		return

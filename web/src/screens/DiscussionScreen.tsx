@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, Hash, Send } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { LiveDiscussionRoom } from './LiveDiscussionRoom';
 import { discussionService } from '../services';
 import { AppError, DiscussionMessage, DiscussionRoom } from '../types/models';
 import { formatRelativeTime } from '../utils/format';
@@ -10,7 +11,7 @@ import {
   SimulatedNoticeBanner,
 } from '../components/StatePanels';
 
-export const DiscussionScreen: React.FC = () => {
+const MockDiscussionScreen: React.FC = () => {
   const { selectedRoomId, user, navigate, showToast } = useApp();
 
   const [rooms, setRooms] = useState<DiscussionRoom[]>([]);
@@ -340,3 +341,10 @@ export const DiscussionScreen: React.FC = () => {
     </div>
   );
 };
+
+export function DiscussionScreen() {
+  const { dataMode, selectedRoomId, sessionEpoch } = useApp();
+  if (dataMode === 'mock') return <MockDiscussionScreen />;
+  const room = !selectedRoomId || selectedRoomId === 'room-general' ? 'general' : selectedRoomId;
+  return <LiveDiscussionRoom key={`${sessionEpoch}:${room}`} room={room} />;
+}

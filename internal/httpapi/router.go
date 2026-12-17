@@ -38,6 +38,8 @@ func NewRouterWithChat(store *db.Store, jwtSecret string, catalogClient catalogp
 	handler := &authHandler{users: store, secret: jwtSecret}
 	router.POST("/api/auth/register", handler.register)
 	router.POST("/api/auth/login", handler.login)
+	router.GET("/api/auth/session", handler.restoreWebSession)
+	router.DELETE("/api/auth/session", handler.removeWebSession)
 	router.GET("/api/me", auth.RequireAuth(jwtSecret), handler.me)
 	manga := &mangaHandler{catalog: catalogClient, adminKey: adminKey, publish: publish}
 	router.GET("/api/manga", auth.RequireAuth(jwtSecret), manga.search)

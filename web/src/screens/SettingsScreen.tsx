@@ -56,7 +56,7 @@ export const SettingsScreen: React.FC = () => {
           Settings
         </h1>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          Configure appearance, Go REST backend target, and in-memory session preferences.
+          Configure appearance, Go REST backend target, and session preferences.
         </p>
       </section>
 
@@ -254,11 +254,11 @@ export const SettingsScreen: React.FC = () => {
               <span className="font-medium text-neutral-900 dark:text-neutral-200">
                 {user.username}
               </span>
-              {user.email ? ` (${user.email})` : ''} · Bearer token held strictly in memory.
+              {user.email ? ` (${user.email})` : ''}
             </p>
           ) : (
             <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-              No active Bearer JWT session in memory.
+              You are signed out.
             </p>
           )}
         </div>

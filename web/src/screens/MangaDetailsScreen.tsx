@@ -23,6 +23,7 @@ import { ErrorStatePanel } from '../components/StatePanels';
 export const MangaDetailsScreen: React.FC = () => {
   const {
     selectedMangaId,
+    dataMode,
     sessionEpoch,
     getCurrentSessionEpoch,
     isSessionEpochCurrent,
@@ -278,7 +279,7 @@ export const MangaDetailsScreen: React.FC = () => {
   const progressPercent = libraryEntry
     ? formatProgressPercent(libraryEntry.chapter, maxChapters ?? libraryEntry.total_chapters)
     : 0;
-  const matchingRoomId = `room-${manga.id.replace(/^mng-/, '')}`;
+  const matchingRoomId = dataMode === 'live' ? manga.id : `room-${manga.id.replace(/^mng-/, '')}`;
 
   return (
     <div className="space-y-8">

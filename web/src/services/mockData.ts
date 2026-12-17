@@ -4,7 +4,6 @@ import {
   DiscussionRoom,
   Genre,
   LibraryItemDTO,
-  NotificationItem,
   User,
 } from '../types/models';
 
@@ -280,64 +279,6 @@ export const INITIAL_MOCK_LIBRARY_DTOS: LibraryItemDTO[] = [
     version: 2,
     added_at: '2026-09-29T19:00:00Z',
     updated_at: '2026-10-19T13:45:00Z',
-  },
-];
-
-export const INITIAL_MOCK_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'ntf_sim_01',
-    manga_id: 'mng-orbital-relay',
-    manga_title: 'Orbital Relay 09',
-    chapter_number: 79,
-    chapter_title: 'Apogee Drift',
-    received_at: '2026-12-10T04:02:00Z',
-    read: false,
-    source: 'simulated',
-    transport_label: 'Simulated UDP Feed',
-  },
-  {
-    id: 'ntf_sim_02',
-    manga_id: 'mng-kurogane-drift',
-    manga_title: 'Kurogane Drift',
-    chapter_number: 68,
-    chapter_title: 'Signal Box 05',
-    received_at: '2026-12-09T14:21:00Z',
-    read: false,
-    source: 'simulated',
-    transport_label: 'Simulated UDP Feed',
-  },
-  {
-    id: 'ntf_sim_03',
-    manga_id: 'mng-glass-greenhouse',
-    manga_title: 'The Glass Herbarium',
-    chapter_number: 41,
-    chapter_title: 'Pressed Specimen No. 19',
-    received_at: '2026-12-09T09:16:00Z',
-    read: false,
-    source: 'simulated',
-    transport_label: 'Simulated UDP Feed',
-  },
-  {
-    id: 'ntf_sim_04',
-    manga_id: 'mng-wisteria-blade',
-    manga_title: 'Bridge of Pale Wisteria',
-    chapter_number: 54,
-    chapter_title: 'Cedar Watermark',
-    received_at: '2026-12-08T11:02:00Z',
-    read: true,
-    source: 'simulated',
-    transport_label: 'Simulated UDP Feed',
-  },
-  {
-    id: 'ntf_sim_05',
-    manga_id: 'mng-salt-citadel',
-    manga_title: 'Cartographer of the Salt Citadel',
-    chapter_number: 92,
-    chapter_title: 'Tide Line Meridian',
-    received_at: '2026-12-07T16:41:00Z',
-    read: true,
-    source: 'simulated',
-    transport_label: 'Simulated UDP Feed',
   },
 ];
 

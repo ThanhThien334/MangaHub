@@ -21,7 +21,6 @@ import {
 } from '../types/models';
 import {
   INITIAL_MOCK_LIBRARY_DTOS,
-  INITIAL_MOCK_NOTIFICATIONS,
   INITIAL_MOCK_ROOMS,
   MOCK_DEMO_USER,
   MOCK_GENRES,
@@ -29,7 +28,7 @@ import {
 } from './mockData';
 
 const STORAGE_KEY_LIBRARIES_BY_USER = 'mangahub_mock_libraries_by_user_v3';
-const STORAGE_KEY_NOTIFICATIONS = 'mangahub_mock_notifications_v2';
+const STORAGE_KEY_NOTIFICATIONS = 'mangahub_mock_notifications_v3';
 const STORAGE_KEY_MESSAGES = 'mangahub_mock_messages_v2';
 
 const delay = (ms: number) => new Promise((resolve) => globalThis.setTimeout(resolve, ms));
@@ -99,7 +98,7 @@ class MockDataAdapter {
   private hydrate(): void {
     if (!hasStorage()) {
       this.librariesByUser = this.createDefaultLibrariesMap();
-      this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
+      this.notifications = [];
       this.messages = {};
       return;
     }
@@ -116,7 +115,7 @@ class MockDataAdapter {
       const savedNotifs = globalThis.localStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
       this.notifications = savedNotifs
         ? (JSON.parse(savedNotifs) as NotificationItem[])
-        : clone(INITIAL_MOCK_NOTIFICATIONS);
+        : [];
 
       const savedMessages = globalThis.localStorage.getItem(STORAGE_KEY_MESSAGES);
       this.messages = savedMessages
@@ -128,7 +127,7 @@ class MockDataAdapter {
         : {};
     } catch {
       this.librariesByUser = this.createDefaultLibrariesMap();
-      this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
+      this.notifications = [];
       this.messages = {};
     }
   }
@@ -151,7 +150,7 @@ class MockDataAdapter {
     this.seedUsers();
     this.activeUser = null;
     this.librariesByUser = this.createDefaultLibrariesMap();
-    this.notifications = clone(INITIAL_MOCK_NOTIFICATIONS);
+    this.notifications = [];
     this.rooms = clone(INITIAL_MOCK_ROOMS);
     this.messages = {};
     this.simulatedFault = 'none';
