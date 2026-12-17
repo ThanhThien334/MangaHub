@@ -185,7 +185,7 @@ export const DiscoveryScreen: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search titles or authors (required)..."
               aria-label="Search manga catalog"
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#13161D] py-2 pl-9 pr-8 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#13161D] py-2 pl-9 pr-8 text-sm [&::-webkit-search-cancel-button]:appearance-none text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
             />
             {query && (
               <button

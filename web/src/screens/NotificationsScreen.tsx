@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BellPlus, CheckCheck, ExternalLink } from 'lucide-react';
+import { CheckCheck, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { notificationService } from '../services';
 import { NotificationItem } from '../types/models';
@@ -7,7 +7,6 @@ import { formatRelativeTime } from '../utils/format';
 import {
   EmptyStatePanel,
   ListRowsSkeleton,
-  SimulatedNoticeBanner,
 } from '../components/StatePanels';
 
 export const NotificationsScreen: React.FC = () => {
@@ -55,16 +54,6 @@ export const NotificationsScreen: React.FC = () => {
     showToast('All simulated chapter notifications marked as read.', 'success');
   };
 
-  const handleSimulateRelease = async () => {
-    const created = await notificationService.simulateChapterRelease();
-    setItems((prev) => [created, ...prev]);
-    await refreshUnreadCount();
-    showToast(
-      `Simulated chapter alert: ${created.manga_title} Ch. ${created.chapter_number}.`,
-      'neutral'
-    );
-  };
-
   return (
     <div className="space-y-6">
       <section className="flex flex-col gap-4 border-b border-neutral-200 dark:border-neutral-800/90 pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -73,20 +62,11 @@ export const NotificationsScreen: React.FC = () => {
             Chapter Notifications
           </h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Track new chapter releases for followed manga series.
+            Chapter alerts are currently available in the MangaHub TUI.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => void handleSimulateRelease()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#13161D] px-3.5 py-2 text-xs font-medium text-neutral-800 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-[#1B1F2A] transition-colors whitespace-nowrap"
-          >
-            <BellPlus className="h-3.5 w-3.5" />
-            Simulate Release
-          </button>
-
           <button
             type="button"
             disabled={unreadCount === 0}
@@ -98,11 +78,6 @@ export const NotificationsScreen: React.FC = () => {
           </button>
         </div>
       </section>
-
-      <SimulatedNoticeBanner
-        title="Simulated Notification Feed (Browser-Safe Preview)"
-        description="The Go backend broadcasts chapter releases over internal UDP sockets, which browsers cannot consume directly. All entries shown here are simulated locally via NotificationService until a backend REST/SSE/WebSocket notification bridge is finalized."
-      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5" role="tablist" aria-label="Notification filters">
@@ -133,10 +108,6 @@ export const NotificationsScreen: React.FC = () => {
             );
           })}
         </div>
-
-        <span className="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
-          Source: Simulated NotificationService
-        </span>
       </div>
 
       {loading ? (
@@ -144,9 +115,7 @@ export const NotificationsScreen: React.FC = () => {
       ) : filtered.length === 0 ? (
         <EmptyStatePanel
           title="No chapter notifications in this view"
-          description="Use Simulate Release above to preview how incoming chapter alerts appear in the feed."
-          actionLabel="Simulate Chapter Release"
-          onAction={() => void handleSimulateRelease()}
+          description="There are no chapter alerts to show here."
         />
       ) : (
         <div className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#13161D]">

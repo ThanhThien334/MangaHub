@@ -68,7 +68,7 @@ Open http://localhost:3000. If this browser previously saved Mock mode, choose L
 
 ## Security & Session Guarantees
 
-- Bearer JWT tokens are stored **strictly in browser memory** (never `localStorage` or `sessionStorage`).
+- Bearer JWT tokens are kept in memory for requests. On the same origin, an HttpOnly session cookie restores sign-in after refresh.
 - Mock and live authentication states are isolated; switching adapters or changing the trusted backend origin clears active sessions and aborts in-flight requests first.
 - Every request is guarded by a monotonically increasing `sessionEpoch` so stale responses or stale `401` errors from an earlier session cannot invalidate or mutate a newer session.
 - Bearer tokens are attached only to relative `/api/*` routes or the exact configured trusted backend origin.

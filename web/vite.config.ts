@@ -46,6 +46,11 @@ export default defineConfig(({mode}) => {
       // Local development proxy: forwards same-origin /api/* requests to the Go/Gin backend
       // so browsers do not require unrestricted CORS during local development.
       proxy: {
+        '/api/discussion/ws': {
+          target: devProxyTarget,
+          ws: true,
+          changeOrigin: false,
+        },
         '/api': {
           target: devProxyTarget,
           changeOrigin: true,

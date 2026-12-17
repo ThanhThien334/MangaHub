@@ -157,9 +157,14 @@ export class AuthService {
       return res;
     }
 
+    if (this.pendingWebSignOut) await this.pendingWebSignOut;
+    if (!this.client.isEpochCurrent(loginEpoch)) {
+      throw new AppError({ code: 'REQUEST_ABORTED', message: 'Sign-in was cancelled.' });
+    }
     const raw = await this.client.request<RawAuthPayload>('/api/auth/login', {
       method: 'POST',
       body,
+      headers: this.client.getBaseUrl() === '' ? { 'X-MangaHub-Web-Session': '1' } : undefined,
       sessionEpoch: loginEpoch,
     });
 
@@ -193,6 +198,39 @@ export class AuthService {
       user,
       expires_at: raw.expires_at,
     };
+  }
+
+  private pendingWebSignOut: Promise<void> | null = null;
+
+  public async restoreWebSession(epoch: number): Promise<User | null> {
+    if (this.client.getBaseUrl() !== '' || this.mode !== 'live') return null;
+    if (this.pendingWebSignOut) await this.pendingWebSignOut;
+    if (!this.client.isEpochCurrent(epoch)) return null;
+    const session = await this.client.request<AuthResponse | undefined>('/api/auth/session', {
+      headers: { 'X-MangaHub-Web-Session': '1' },
+      sessionEpoch: epoch,
+    });
+    if (!session?.token || !this.client.isEpochCurrent(epoch) || this.mode !== 'live') {
+      return null;
+    }
+    this.tokens.live = session.token;
+    return mapUserDTO(session.user);
+  }
+
+  public revokeWebSession(): Promise<void> {
+    if (this.client.getBaseUrl() !== '' || this.mode !== 'live') return Promise.resolve();
+    const pending = fetch('/api/auth/session', {
+      method: 'DELETE',
+      headers: { 'X-MangaHub-Web-Session': '1' },
+      credentials: 'same-origin',
+      keepalive: true,
+    }).then((response) => {
+      if (!response.ok) throw new Error('Could not sign out of the browser session.');
+    }).finally(() => {
+      if (this.pendingWebSignOut === pending) this.pendingWebSignOut = null;
+    });
+    this.pendingWebSignOut = pending;
+    return pending;
   }
 
   public async getMe(explicitEpoch?: number): Promise<User> {

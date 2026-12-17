@@ -144,7 +144,7 @@ export class AppSessionController {
       dataMode: initialMode,
       apiBaseUrl: this.client.getBaseUrl(),
       user: null,
-      authLoading: initialMode === 'mock',
+      authLoading: initialMode === 'mock' || initialBaseUrl === '',
       sessionEpoch: this.client.getSessionEpoch(),
       library: [],
       libraryLoading: false,
@@ -229,7 +229,7 @@ export class AppSessionController {
   /**
    * Initializes session state for the active adapter:
    * - Mock mode: hydrates the demo mock account (`alice`) and loads her isolated library.
-   * - Live mode: starts signed out (in-memory Bearer JWT only).
+   * - Live mode: restores the same-origin browser session when available.
    */
   public async bootstrapSession(): Promise<User | null> {
     const reqEpoch = this.client.getSessionEpoch();
@@ -254,11 +254,17 @@ export class AppSessionController {
         return me;
       }
 
+      const me = await this.auth.restoreWebSession(reqEpoch);
       if (!this.isSessionValid(reqEpoch, targetMode, targetOrigin)) {
         return null;
       }
-      this.clearPrivateState({ authLoading: false });
-      return null;
+      if (!me) {
+        this.clearPrivateState({ authLoading: false });
+        return null;
+      }
+      this.setState({ user: me, authLoading: false });
+      await this.refreshLibrary(reqEpoch);
+      return me;
     } catch {
       if (!this.isSessionValid(reqEpoch, targetMode, targetOrigin)) {
         return null;
@@ -281,6 +287,7 @@ export class AppSessionController {
       return false;
     }
 
+    void this.auth.revokeWebSession().catch(() => {});
     this.syncAllServicesMode(nextMode);
     mockAdapter.setSimulatedFault('none');
     this.clearPrivateState({
@@ -308,6 +315,7 @@ export class AppSessionController {
       return false;
     }
 
+    void this.auth.revokeWebSession().catch(() => {});
     this.auth.clearAllSessions();
     this.client.setBaseUrl(normalized);
     this.clearPrivateState({
@@ -374,6 +382,7 @@ export class AppSessionController {
 
   public signOut(): void {
     this.auth.logout();
+    void this.auth.revokeWebSession().catch(() => {});
     this.clearPrivateState({ authLoading: false });
   }
 

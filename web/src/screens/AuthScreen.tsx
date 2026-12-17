@@ -116,13 +116,13 @@ export const AuthScreen: React.FC = () => {
         <div className="lg:col-span-5 space-y-5">
           <div>
             <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              Bearer JWT Authentication · In-Memory Session
+              MangaHub Account
             </p>
             <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
               {tab === 'login' ? 'Sign in to MangaHub' : 'Create a MangaHub account'}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-              Sign in with your MangaHub username to manage your personal library and versioned chapter progress. Tokens are held strictly in browser memory.
+              Sign in with your MangaHub username to manage your personal library and versioned chapter progress. Your session stays active when you refresh this page.
             </p>
           </div>
 

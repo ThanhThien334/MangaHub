@@ -106,6 +106,9 @@ func (h *authHandler) login(c *gin.Context) {
 		writeError(c, http.StatusInternalServerError, "internal", "could not create session")
 		return
 	}
+	if isWebSessionRequest(c) {
+		setWebSession(c, token, 0)
+	}
 	c.JSON(http.StatusOK, gin.H{"token": token, "user": publicUser(user)})
 }
 
